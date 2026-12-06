@@ -1369,11 +1369,19 @@ export namespace vk {
                 color_attachment_output =
                   VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR,
                 compute_shader_bit = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
-                transient_bit = VK_PIPELINE_STAGE_2_TRANSFER_BIT_KHR,
+                transfer_bit = VK_PIPELINE_STAGE_2_TRANSFER_BIT_KHR,
                 bottom_of_pipe = VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT_KHR,
                 host_bit = VK_PIPELINE_STAGE_2_HOST_BIT_KHR,
                 all_graphics_bit = VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT_KHR,
-                all_commands_bit = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT_KHR,
+                all_commands_bit = VK_PIPELINE_STAGE_2_ALL_COMMANDS_IT_KHR,
+                copy_bit = VK_PIPELINE_STAGE_2_COPY_BIT_KHT,
+                resolve_bit = VK_PIPELINE_STAGE_2_RESOLVE_BIT_KHR,
+                blit_bit = VK_PIPELINE_STAGE_2_BLIT_BIT_KHR,
+                clear_bit = VK_PIPELINE_STAGE_2_CLEAR_BIT_KHR,
+                index_input_bit = VK_PIPELINE_STAGE_2_INDEX_INPUT_BIT_KHR,
+                vertex_attribute_input_bit = VK_PIPELINE_STAGE_2_VERTEX_ATTRIBUTE_INPUT_BIT_KHR,
+                pre_rasterization_shaders_bit = VK_PIPELINE_STAGE_2_PRE_RASTERIZATION_SHADERS_BIT_KHR,
+                fragment_shading_rate_attachment_bit = VK_PIPELINE_STAGE_2_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR,
                 none = VK_PIPELINE_STAGE_2_NONE_KHR
             };
 
