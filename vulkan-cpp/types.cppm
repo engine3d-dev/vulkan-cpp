@@ -1421,8 +1421,7 @@ export namespace vk {
                 sampler_heap_read_bit = VK_ACCESS_2_SAMPLER_HEAP_READ_BIT_EXT,
                 resource_heap_read_bit = VK_ACCESS_2_RESOURCE_HEAP_READ_BIT_EXT,
                 video_encode_read_bit = VK_ACCESS_2_VIDEO_ENCODE_READ_BIT_KHR,
-                video_encode_write_bit =
-                  VK_ACCESS_2_VIDEO_ENCODE_WRITE_BIT_KHR,
+                video_encode_write_bit = VK_ACCESS_2_VIDEO_ENCODE_WRITE_BIT_KHR,
                 shader_tile_attachment_read_bit =
                   VK_ACCESS_2_SHADER_TILE_ATTACHMENT_READ_BIT_QCOM,
                 shader_tile_attachment_write_bit =
