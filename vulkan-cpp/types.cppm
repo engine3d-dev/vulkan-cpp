@@ -1418,14 +1418,19 @@ export namespace vk {
                   VK_ACCESS_2_SHADER_SAMPLED_READ_BIT_KHR,
                 video_decode_read_bit = VK_ACCESS_2_VIDEO_DECODE_READ_BIT_KHR,
                 video_decode_write_bit = VK_ACCESS_2_VIDEO_DECODE_WRITE_BIT_KHR,
+#if defined(VK_ACCESS_2_SAMPLER_HEAP_READ_BIT_EXT)
                 sampler_heap_read_bit = VK_ACCESS_2_SAMPLER_HEAP_READ_BIT_EXT,
+#endif
+
+#if defined(VK_ACCESS_2_RESOURCE_HEAP_READ_BIT_EXT)
                 resource_heap_read_bit = VK_ACCESS_2_RESOURCE_HEAP_READ_BIT_EXT,
+#endif
                 video_encode_read_bit = VK_ACCESS_2_VIDEO_ENCODE_READ_BIT_KHR,
                 video_encode_write_bit = VK_ACCESS_2_VIDEO_ENCODE_WRITE_BIT_KHR,
-                shader_tile_attachment_read_bit =
-                  VK_ACCESS_2_SHADER_TILE_ATTACHMENT_READ_BIT_QCOM,
-                shader_tile_attachment_write_bit =
-                  VK_ACCESS_2_SHADER_TILE_ATTACHMENT_WRITE_BIT_QCOM,
+                // shader_tile_attachment_read_bit =
+                //   VK_ACCESS_2_SHADER_TILE_ATTACHMENT_READ_BIT_QCOM,
+                // shader_tile_attachment_write_bit =
+                //   VK_ACCESS_2_SHADER_TILE_ATTACHMENT_WRITE_BIT_QCOM,
                 transform_feedback_write_bit =
                   VK_ACCESS_2_TRANSFORM_FEEDBACK_WRITE_BIT_EXT,
                 transform_feedback_counter_read_bit =
@@ -1462,10 +1467,14 @@ export namespace vk {
                 optical_flow_write_bit = VK_ACCESS_2_OPTICAL_FLOW_WRITE_BIT_NV,
                 data_graph_read_bit = VK_ACCESS_2_DATA_GRAPH_READ_BIT_ARM,
                 data_graph_write_bit = VK_ACCESS_2_DATA_GRAPH_WRITE_BIT_ARM,
+#if defined(VK_ACCESS_2_MEMORY_DECOMPRESSION_READ_BIT_EXT)
                 memory_decompression_read_bit =
                   VK_ACCESS_2_MEMORY_DECOMPRESSION_READ_BIT_EXT,
+#endif
+#if defined(VK_ACCESS_2_MEMORY_DECOMPRESSION_WRITE_BIT_EXT)
                 memory_decompression_write_bit =
                   VK_ACCESS_2_MEMORY_DECOMPRESSION_WRITE_BIT_EXT
+#endif
             };
 
             struct image_memory_barrier {
