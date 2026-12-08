@@ -1418,10 +1418,7 @@ export namespace vk {
                   VK_ACCESS_2_SHADER_SAMPLED_READ_BIT_KHR,
                 video_decode_read_bit = VK_ACCESS_2_VIDEO_DECODE_READ_BIT_KHR,
                 video_decode_write_bit = VK_ACCESS_2_VIDEO_DECODE_WRITE_BIT_KHR,
-#if defined(VK_ACCESS_2_SAMPLER_HEAP_READ_BIT_EXT)
-                sampler_heap_read_bit = VK_ACCESS_2_SAMPLER_HEAP_READ_BIT_EXT,
-#endif
-
+                // sampler_heap_read_bit = VK_ACCESS_2_SAMPLER_HEAP_READ_BIT_EXT,
 #if defined(VK_ACCESS_2_RESOURCE_HEAP_READ_BIT_EXT)
                 resource_heap_read_bit = VK_ACCESS_2_RESOURCE_HEAP_READ_BIT_EXT,
 #endif
