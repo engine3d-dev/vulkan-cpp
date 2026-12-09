@@ -1462,7 +1462,7 @@ export namespace vk {
                 optical_flow_read_bit = VK_ACCESS_2_OPTICAL_FLOW_READ_BIT_NV,
                 optical_flow_write_bit = VK_ACCESS_2_OPTICAL_FLOW_WRITE_BIT_NV,
                 // data_graph_read_bit = VK_ACCESS_2_DATA_GRAPH_READ_BIT_ARM,
-                data_graph_write_bit = VK_ACCESS_2_DATA_GRAPH_WRITE_BIT_ARM,
+                // data_graph_write_bit = VK_ACCESS_2_DATA_GRAPH_WRITE_BIT_ARM,
                 // memory_decompression_read_bit =
                 //   VK_ACCESS_2_MEMORY_DECOMPRESSION_READ_BIT_EXT,
                 // memory_decompression_write_bit =
