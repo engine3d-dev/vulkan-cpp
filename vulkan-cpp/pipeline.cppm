@@ -100,9 +100,9 @@ export namespace vk {
          */
         struct pipeline_params {
             bool use_render_pipeline = false;
-            std::span<const uint32_t> color_attachment_formats = {};
-            const uint32_t depth_format;
-            const uint32_t stencil_format;
+            std::span<const vk::format> color_attachment_formats = {};
+            const vk::format depth_format;
+            const vk::format stencil_format;
             VkRenderPass renderpass = nullptr;
             std::span<const shader_handle> shader_modules{};
             std::span<const VkVertexInputAttributeDescription>

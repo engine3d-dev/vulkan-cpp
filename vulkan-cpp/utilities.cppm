@@ -141,5 +141,11 @@ export namespace vk {
                                                       static_cast<T>(p_rhs));
         }
 
+        inline shader_stage operator|(shader_stage p_lhs, shader_stage p_rhs) {
+            using T = std::underlying_type_t<shader_stage>;
+            return static_cast<shader_stage>(static_cast<T>(p_lhs) |
+                                             static_cast<T>(p_rhs));
+        }
+
     }; // end of version namespace
 };
