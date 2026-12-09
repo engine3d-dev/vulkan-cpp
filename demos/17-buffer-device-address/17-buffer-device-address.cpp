@@ -376,12 +376,12 @@ main() {
 
     // setting up physical device
 
-#ifdef __WIN32__
+#if defined(_WIN32) || defined(__WIN32__)
     std::expected<vk::physical_device, VkResult> res =
       api_instance.enumerate_physical_device(vk::physical_gpu::discrete);
 #endif
 
-#ifdef __APPLE__
+#if __APPLE__
     std::expected<vk::physical_device, VkResult> res =
       api_instance.enumerate_physical_device(vk::physical_gpu::integrated);
 #endif
@@ -628,11 +628,7 @@ main() {
         vk::dynamic_state::viewport, vk::dynamic_state::scissor
     };
 
-    uint32_t format = static_cast<uint32_t>(surface_properties.format.format);
-    uint32_t vertex_mask = static_cast<uint32_t>(vk::shader_stage::vertex);
-    uint32_t fragment_mask = static_cast<uint32_t>(vk::shader_stage::fragment);
-    uint32_t stage_mask = vertex_mask | fragment_mask;
-    vk::shader_stage stage = static_cast<vk::shader_stage>(stage_mask);
+    vk::shader_stage stage = vk::shader_stage::vertex | vk::shader_stage::fragment;
     vk::push_constant_range range = {
         .stage = stage,
         .offset = 0,
@@ -640,9 +636,9 @@ main() {
     };
     vk::pipeline_params pipeline_configuration = {
         .use_render_pipeline = true,
-        .color_attachment_formats = std::span<const uint32_t>(&format, 1),
-        .depth_format = static_cast<uint32_t>(depth_format),
-        .stencil_format = static_cast<uint32_t>(depth_format),
+        .color_attachment_formats = std::views::single(static_cast<vk::format>(surface_properties.format.format)),
+        .depth_format = static_cast<vk::format>(depth_format),
+        .stencil_format = static_cast<vk::format>(depth_format),
         .renderpass = nullptr,
         .shader_modules = geometry_resource.handles(),
         .vertex_attributes = geometry_resource.vertex_attributes(),
