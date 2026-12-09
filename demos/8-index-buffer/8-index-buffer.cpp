@@ -283,13 +283,7 @@ main() {
     };
 
     // To render triangle, we do not need to set any vertex attributes
-    vk::shader_resource_info shader_info = {
-        .sources = shader_sources,
-        .vertex_attributes =
-          attributes // this is to explicitly set to none, but also dont need to
-                     // set this at all regardless
-    };
-    vk::shader_resource geometry_resource(logical_device, shader_info);
+    vk::shader_resource geometry_resource(logical_device, shader_sources);
     geometry_resource.vertex_attributes(attributes);
 
     std::array<vk::color_blend_attachment_state, 1> color_blend_attachments = {

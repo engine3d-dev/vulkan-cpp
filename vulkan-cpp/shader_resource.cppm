@@ -15,17 +15,6 @@ export namespace vk {
     inline namespace v6 {
 
         /**
-         * @param sources holds data the shader source and stage the source it
-         * corresponds to.
-         * @param vertex_attributes are the vertex attributes that are used to
-         * setup vulkan vertex attributes and the binding attributes.
-         */
-        struct shader_resource_info {
-            std::span<const shader_source> sources{};
-            std::span<const vertex_attribute> vertex_attributes{};
-        };
-
-        /**
          * @brief shader_resource acts as a unit of shader sources that a vulkan
          * graphics pipeline will associate with
          *
@@ -43,12 +32,12 @@ export namespace vk {
         public:
             shader_resource() = default;
             shader_resource(const VkDevice& p_device,
-                            const shader_resource_info& p_info)
+                            std::span<const shader_source> p_sources)
               : m_device(p_device) {
-                m_shader_module_handlers.resize(p_info.sources.size());
+                m_shader_module_handlers.resize(p_sources.size());
 
-                for (size_t i = 0; i < p_info.sources.size(); i++) {
-                    const shader_source shader_src = p_info.sources[i];
+                for (size_t i = 0; i < p_sources.size(); i++) {
+                    const shader_source shader_src = p_sources[i];
                     std::vector<char> blob =
                       compile_binary_shader_source(shader_src);
 

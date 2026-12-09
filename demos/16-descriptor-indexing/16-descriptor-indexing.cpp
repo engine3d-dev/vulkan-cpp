@@ -536,12 +536,7 @@ main() {
     };
 
     // To render triangle, we do not need to set any vertex attributes
-    vk::shader_resource_info shader_info = {
-        .sources = shader_sources,
-        .vertex_attributes = {} // this is to explicitly set to none, but also
-                                // dont need to set this at all regardless
-    };
-    vk::shader_resource geometry_resource(logical_device, shader_info);
+    vk::shader_resource geometry_resource(logical_device, shader_sources);
 
     // Setting up vertex attributes in the test shaders
     std::array<vk::vertex_attribute_entry, 4> attribute_entries = {
@@ -639,7 +634,8 @@ main() {
         vk::dynamic_state::viewport, vk::dynamic_state::scissor
     };
 
-    vk::shader_stage stage = vk::shader_stage::vertex | vk::shader_stage::fragment;
+    vk::shader_stage stage =
+      vk::shader_stage::vertex | vk::shader_stage::fragment;
     vk::push_constant_range range = {
         .stage = stage,
         .offset = 0,
