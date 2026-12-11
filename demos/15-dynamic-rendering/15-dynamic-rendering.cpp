@@ -456,7 +456,7 @@ main() {
       static_cast<vk::format>(surface_properties.format.format);
     vk::pipeline_params pipeline_configuration = {
         .use_render_pipeline = true,
-        .color_attachment_formats = std::views::single(format),
+        .color_attachment_formats = std::span<vk::format>(&format, 1),
         .depth_format = static_cast<vk::format>(depth_format),
         .stencil_format = static_cast<vk::format>(depth_format),
         .renderpass = nullptr,
