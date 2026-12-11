@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <cmath>
 #include <expected>
+#include <ranges>
 
 #ifndef STB_IMAGE_IMPLEMENTATION
 #define STB_IMAGE_IMPLEMENTATION
@@ -588,8 +589,10 @@ main() {
         // test_ibo.bind(current);
         const VkBuffer vertex = test_vbo;
         uint64_t offset = 0;
-        current.bind_vertex_buffers(std::span<const VkBuffer>(&vertex, 1),
-                                    std::span<uint64_t>(&offset, 1));
+        // current.bind_vertex_buffers(std::span<const VkBuffer>(&vertex, 1),
+        //                             std::span<uint64_t>(&offset, 1));
+        current.bind_vertex_buffers(std::views::single(vertex),
+                                    std::views::single(offset));
         if (!indices.empty()) {
             current.bind_index_buffers32(test_ibo);
         }
