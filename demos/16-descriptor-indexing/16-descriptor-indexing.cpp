@@ -642,7 +642,8 @@ main() {
         .range = sizeof(push_constant_data),
     };
 
-    auto color_format = static_cast<vk::format>(surface_properties.format.format);
+    auto color_format =
+      static_cast<vk::format>(surface_properties.format.format);
     vk::pipeline_params pipeline_configuration = {
         .use_render_pipeline = true,
         .color_attachment_formats = std::span<vk::format>(&color_format, 1),
