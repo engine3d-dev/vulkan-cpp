@@ -6,6 +6,7 @@ module;
 #include <cstdint>
 #include <array>
 #include <ranges>
+#include <algorithm>
 
 export module vk:pipeline;
 
