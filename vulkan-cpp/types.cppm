@@ -14,7 +14,7 @@ import :feature_extensions;
 
 export namespace vk {
     inline namespace v6 {
-        enum format : uint32_t {
+        enum class format : uint32_t {
             // Core Formats
             undefined = VK_FORMAT_UNDEFINED,
             r4g4_unorm_pack8 = VK_FORMAT_R4G4_UNORM_PACK8,
@@ -564,7 +564,7 @@ export namespace vk {
         struct framebuffer_params {
             VkRenderPass renderpass = nullptr;
             std::span<VkImageView> views;
-            VkExtent2D extent;
+            VkExtent2D extent{};
         };
 
         /**
@@ -632,7 +632,7 @@ export namespace vk {
                                                          // VK_COMMAND_POOL_CREATE_FLAG_BITS_MAX_ENUM
         };
 
-        enum present_mode : uint32_t {
+        enum class present_mode : uint32_t {
             immediate = VK_PRESENT_MODE_IMMEDIATE_KHR,
             mailbox_khr = VK_PRESENT_MODE_MAILBOX_KHR,
             fifo_khr = VK_PRESENT_MODE_FIFO_KHR,
@@ -649,7 +649,7 @@ export namespace vk {
             uint32_t present_index = -1;
 
             uint64_t depth; // depth format
-            uint32_t present_mode = present_mode::fifo_khr;
+            present_mode present_mode = present_mode::fifo_khr;
             bool clipped = true;
         };
 
@@ -716,10 +716,85 @@ export namespace vk {
             depth_stencil_optimal =
               VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, // VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
             depth_stencil_read_only_optimal =
-              VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL, // VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_READ_ONLY_OPTIMAL
+              VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, // VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL
+            shader_read_only_optimal =
+              VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, // VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+            transfer_src_optimal =
+              VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, // VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL
+            transfer_dst_optimal =
+              VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, // VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL
+            preinitialized =
+              VK_IMAGE_LAYOUT_PREINITIALIZED, // VK_IMAGE_LAYOUT_PREINITIALIZED
+            depth_read_only_stencil_attachment_optimal =
+              VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL, // VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL
+            depth_attachment_stencil_read_only_optimal =
+              VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_STENCIL_READ_ONLY_OPTIMAL, // VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_STENCIL_READ_ONLY_OPTIMAL
+            depth_attachment_optimal =
+              VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL, // VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL
+            depth_read_only_optimal =
+              VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_OPTIMAL, // VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_OPTIMAL
+            stencil_attachment_optimal =
+              VK_IMAGE_LAYOUT_STENCIL_ATTACHMENT_OPTIMAL, // VK_IMAGE_LAYOUT_STENCIL_ATTACHMENT_OPTIMAL
+            stencil_read_only_optimal =
+              VK_IMAGE_LAYOUT_STENCIL_READ_ONLY_OPTIMAL, // VK_IMAGE_LAYOUT_STENCIL_READ_ONLY_OPTIMAL
+            read_only_optimal =
+              VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL, // VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL
+            attachment_optimal =
+              VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL, // VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL
+            rendering_local_read =
+              VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ, // VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ
             present_src_khr =
               VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, // VK_IMAGE_LAYOUT_PRESENT_SRC_KHR
-            shader_read_only_optimal = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+            video_decode_dst_khr =
+              VK_IMAGE_LAYOUT_VIDEO_DECODE_DST_KHR, // VK_IMAGE_LAYOUT_VIDEO_DECODE_DST_KHR
+            video_decode_src_khr =
+              VK_IMAGE_LAYOUT_VIDEO_DECODE_SRC_KHR, // VK_IMAGE_LAYOUT_VIDEO_DECODE_SRC_KHR
+            video_decode_dpb_khr =
+              VK_IMAGE_LAYOUT_VIDEO_DECODE_DPB_KHR, // VK_IMAGE_LAYOUT_VIDEO_DECODE_DPB_KHR
+            shared_present_khr =
+              VK_IMAGE_LAYOUT_SHARED_PRESENT_KHR, // VK_IMAGE_LAYOUT_SHARED_PRESENT_KHR
+            fragment_density_map_optimal_ext =
+              VK_IMAGE_LAYOUT_FRAGMENT_DENSITY_MAP_OPTIMAL_EXT, // VK_IMAGE_LAYOUT_FRAGMENT_DENSITY_MAP_OPTIMAL_EXT
+            fragment_shading_rate_attachment_optimal_khr =
+              VK_IMAGE_LAYOUT_FRAGMENT_SHADING_RATE_ATTACHMENT_OPTIMAL_KHR, // VK_IMAGE_LAYOUT_FRAGMENT_SHADING_RATE_ATTACHMENT_OPTIMAL_KHR
+            video_encode_dst_khr =
+              VK_IMAGE_LAYOUT_VIDEO_ENCODE_DST_KHR, // VK_IMAGE_LAYOUT_VIDEO_ENCODE_DST_KHR
+            video_encode_src_khr =
+              VK_IMAGE_LAYOUT_VIDEO_ENCODE_SRC_KHR, // VK_IMAGE_LAYOUT_VIDEO_ENCODE_SRC_KHR
+            video_encode_dpb_khr =
+              VK_IMAGE_LAYOUT_VIDEO_ENCODE_DPB_KHR, // VK_IMAGE_LAYOUT_VIDEO_ENCODE_DPB_KHR
+            attachment_feedback_loop_optimal_ext =
+              VK_IMAGE_LAYOUT_ATTACHMENT_FEEDBACK_LOOP_OPTIMAL_EXT, // VK_IMAGE_LAYOUT_ATTACHMENT_FEEDBACK_LOOP_OPTIMAL_EXT
+#ifdef VK_IMAGE_LAYOUT_TENSOR_ALIASING_ARM
+            tensor_aliasing_arm =
+              VK_IMAGE_LAYOUT_TENSOR_ALIASING_ARM, // VK_IMAGE_LAYOUT_TENSOR_ALIASING_ARM
+#endif
+            video_encode_quantization_map_khr =
+              VK_IMAGE_LAYOUT_VIDEO_ENCODE_QUANTIZATION_MAP_KHR, // VK_IMAGE_LAYOUT_VIDEO_ENCODE_QUANTIZATION_MAP_KHR
+#ifdef VK_IMAGE_LAYOUT_ZERO_INITIALIZED_EXT
+            zero_initialized_ext =
+              VK_IMAGE_LAYOUT_ZERO_INITIALIZED_EXT, // VK_IMAGE_LAYOUT_ZERO_INITIALIZED_EXT
+#endif
+            depth_read_only_stencil_attachment_optimal_khr =
+              VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL_KHR, // VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL_KHR
+            depth_attachment_stencil_read_only_optimal_khr =
+              VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_STENCIL_READ_ONLY_OPTIMAL_KHR, // VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_STENCIL_READ_ONLY_OPTIMAL_KHR
+            shading_rate_optimal_nv =
+              VK_IMAGE_LAYOUT_SHADING_RATE_OPTIMAL_NV, // VK_IMAGE_LAYOUT_SHADING_RATE_OPTIMAL_NV
+            rendering_local_read_khr =
+              VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR, // VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR
+            depth_attachment_optimal_khr =
+              VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL_KHR, // VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL_KHR
+            depth_read_only_optimal_khr =
+              VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_OPTIMAL_KHR, // VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_OPTIMAL_KHR
+            stencil_attachment_optimal_khr =
+              VK_IMAGE_LAYOUT_STENCIL_ATTACHMENT_OPTIMAL_KHR, // VK_IMAGE_LAYOUT_STENCIL_ATTACHMENT_OPTIMAL_KHR
+            stencil_read_only_optimal_khr =
+              VK_IMAGE_LAYOUT_STENCIL_READ_ONLY_OPTIMAL_KHR, // VK_IMAGE_LAYOUT_STENCIL_READ_ONLY_OPTIMAL_KHR
+            read_only_optimal_khr =
+              VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL_KHR, // VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL_KHR
+            attachment_optimal_khr =
+              VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL_KHR // VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL_KHR
         };
 
         enum class resolved_mode_flags : uint32_t {
@@ -1214,6 +1289,199 @@ export namespace vk {
             flag_bits_max_enum = VK_PIPELINE_STAGE_FLAG_BITS_MAX_ENUM
         };
 
+        /**
+         * @brief This struct is used to specify a range of
+         * subresources within an image.
+         */
+        struct image_subresource {
+            image_aspect_flags aspect_mask;
+            uint32_t base_mip_level = 0;
+            uint32_t level_count = 1;
+            uint32_t base_array_layer = 0;
+            uint32_t layer_count = 1;
+        };
+
+        /**
+         * @brief These structs are used to specify the source of an image for
+         * blitting operations. (image_source, image_blit, image_targets)
+         */
+        struct image_source {
+            VkImage image;
+            VkImageLayout layout;
+        };
+
+        struct subresource_range {
+            image_aspect_flags aspect_mask;
+            uint32_t mip_level = 0;
+            uint32_t level_count = 1;
+            uint32_t base_array_layer = 0;
+            uint32_t layer_count = 1;
+        };
+
+        struct image_blit {
+            subresource_range src;
+            std::array<VkOffset3D, 2> src_offsets;
+            subresource_range dst;
+            std::array<VkOffset3D, 2> dst_offsets;
+        };
+
+        struct image_targets {
+            image_source src;
+            image_source dst;
+        };
+
+        enum class filter : uint32_t {
+            nearest = VK_FILTER_NEAREST,
+            linear = VK_FILTER_LINEAR,
+            cubic_img = VK_FILTER_CUBIC_IMG,
+            cubic_ext = VK_FILTER_CUBIC_EXT,
+            cubic_arb = VK_FILTER_CUBIC_EXT,
+            max_enum = VK_FILTER_MAX_ENUM
+        };
+
+        // These are the new flags that are part of the Vulkan 1.3+
+        // specification and are used for synchronization in the pipeline, etc.
+
+        // They provide more granular control over the stages of the pipeline,
+        // especially for ray tracing and other advanced features.
+
+        // Any enum or parameters specified in v2 meaning these are
+        // modern Vulkan-added parameters that are used for control.
+        namespace v2 {
+            enum class pipeline_stage_flags : uint64_t {
+                top_of_pipe = VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT_KHR,
+                draw_indirect = VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT_KHR,
+                vertex_input_bit = VK_PIPELINE_STAGE_2_VERTEX_INPUT_BIT_KHR,
+                vertex_shader_bit =
+                  VK_PIPELINE_STAGE_2_TESSELLATION_CONTROL_SHADER_BIT_KHR,
+                tesselation_control_shader_bit =
+                  VK_PIPELINE_STAGE_2_TESSELLATION_CONTROL_SHADER_BIT_KHR,
+                tessellation_evaluation_shader_bit =
+                  VK_PIPELINE_STAGE_2_TESSELLATION_EVALUATION_SHADER_BIT_KHR,
+                geoemtry_shaders_bit =
+                  VK_PIPELINE_STAGE_2_GEOMETRY_SHADER_BIT_KHR,
+                fragment_shaders_bit =
+                  VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT_KHR,
+                early_fragment_shader_bit =
+                  VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT_KHR,
+                late_fragment_tests_bit =
+                  VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT_KHR,
+                color_attachment_output =
+                  VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR,
+                compute_shader_bit = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
+                transfer_bit = VK_PIPELINE_STAGE_2_TRANSFER_BIT_KHR,
+                bottom_of_pipe = VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT_KHR,
+                host_bit = VK_PIPELINE_STAGE_2_HOST_BIT_KHR,
+                all_graphics_bit = VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT_KHR,
+                all_commands_bit = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT_KHR,
+                copy_bit = VK_PIPELINE_STAGE_2_COPY_BIT_KHR,
+                resolve_bit = VK_PIPELINE_STAGE_2_RESOLVE_BIT_KHR,
+                blit_bit = VK_PIPELINE_STAGE_2_BLIT_BIT,
+                clear_bit = VK_PIPELINE_STAGE_2_CLEAR_BIT_KHR,
+                index_input_bit = VK_PIPELINE_STAGE_2_INDEX_INPUT_BIT_KHR,
+                vertex_attribute_input_bit =
+                  VK_PIPELINE_STAGE_2_VERTEX_ATTRIBUTE_INPUT_BIT_KHR,
+                pre_rasterization_shaders_bit =
+                  VK_PIPELINE_STAGE_2_PRE_RASTERIZATION_SHADERS_BIT_KHR,
+                fragment_shading_rate_attachment_bit =
+                  VK_PIPELINE_STAGE_2_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR,
+                none = VK_PIPELINE_STAGE_2_NONE_KHR
+            };
+
+            enum class access_flags : uint64_t {
+                none = VK_ACCESS_2_NONE_KHR,
+                indirect_command_read_bit =
+                  VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT_KHR,
+                index_read_bit = VK_ACCESS_2_INDEX_READ_BIT_KHR,
+                vertex_attribute_read_bit =
+                  VK_ACCESS_2_VERTEX_ATTRIBUTE_READ_BIT_KHR,
+                uniform_read_bit = VK_ACCESS_2_UNIFORM_READ_BIT_KHR,
+                input_attachment_read_bit =
+                  VK_ACCESS_2_INPUT_ATTACHMENT_READ_BIT_KHR,
+                shader_read_bit = VK_ACCESS_2_SHADER_READ_BIT_KHR,
+                shader_write_bit = VK_ACCESS_2_SHADER_WRITE_BIT_KHR,
+                color_attachment_read_bit =
+                  VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT_KHR,
+                color_attachment_write_bit =
+                  VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT_KHR,
+                depth_stencil_attachment_read_bit =
+                  VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT_KHR,
+                depth_stencil_attachment_write_bit =
+                  VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT_KHR,
+                transfer_read_bit = VK_ACCESS_2_TRANSFER_READ_BIT_KHR,
+                transfer_write_bit = VK_ACCESS_2_TRANSFER_WRITE_BIT_KHR,
+                host_read_bit = VK_ACCESS_2_HOST_READ_BIT_KHR,
+                host_write_bit = VK_ACCESS_2_HOST_WRITE_BIT_KHR,
+                memory_read_bit = VK_ACCESS_2_MEMORY_READ_BIT_KHR,
+                memory_write_bit = VK_ACCESS_2_MEMORY_WRITE_BIT_KHR,
+                shader_sampled_read_bit =
+                  VK_ACCESS_2_SHADER_SAMPLED_READ_BIT_KHR,
+                video_decode_read_bit = VK_ACCESS_2_VIDEO_DECODE_READ_BIT_KHR,
+                video_decode_write_bit = VK_ACCESS_2_VIDEO_DECODE_WRITE_BIT_KHR,
+                // sampler_heap_read_bit =
+                // VK_ACCESS_2_SAMPLER_HEAP_READ_BIT_EXT, resource_heap_read_bit
+                // = VK_ACCESS_2_RESOURCE_HEAP_READ_BIT_EXT,
+                video_encode_read_bit = VK_ACCESS_2_VIDEO_ENCODE_READ_BIT_KHR,
+                video_encode_write_bit = VK_ACCESS_2_VIDEO_ENCODE_WRITE_BIT_KHR,
+                // shader_tile_attachment_read_bit =
+                //   VK_ACCESS_2_SHADER_TILE_ATTACHMENT_READ_BIT_QCOM,
+                // shader_tile_attachment_write_bit =
+                //   VK_ACCESS_2_SHADER_TILE_ATTACHMENT_WRITE_BIT_QCOM,
+                transform_feedback_write_bit =
+                  VK_ACCESS_2_TRANSFORM_FEEDBACK_WRITE_BIT_EXT,
+                transform_feedback_counter_read_bit =
+                  VK_ACCESS_2_TRANSFORM_FEEDBACK_COUNTER_READ_BIT_EXT,
+                transform_feedback_counter_write_bit =
+                  VK_ACCESS_2_TRANSFORM_FEEDBACK_COUNTER_WRITE_BIT_EXT,
+                conditional_rendering_read_bit =
+                  VK_ACCESS_2_CONDITIONAL_RENDERING_READ_BIT_EXT,
+                command_preprocess_read_bit =
+                  VK_ACCESS_2_COMMAND_PREPROCESS_READ_BIT_EXT,
+                command_preprocess_write_bit =
+                  VK_ACCESS_2_COMMAND_PREPROCESS_WRITE_BIT_EXT,
+                fragment_shading_rate_attachment_read_bit =
+                  VK_ACCESS_2_FRAGMENT_SHADING_RATE_ATTACHMENT_READ_BIT_KHR,
+                shading_rate_image_read_bit =
+                  VK_ACCESS_2_SHADING_RATE_IMAGE_READ_BIT_NV,
+                acceleration_structure_read_bit =
+                  VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR,
+                acceleration_structure_write_bit =
+                  VK_ACCESS_2_ACCELERATION_STRUCTURE_WRITE_BIT_KHR,
+                fragment_density_map_read_bit =
+                  VK_ACCESS_2_FRAGMENT_DENSITY_MAP_READ_BIT_EXT,
+                color_attachment_read_noncoherent_bit =
+                  VK_ACCESS_2_COLOR_ATTACHMENT_READ_NONCOHERENT_BIT_EXT,
+                descriptor_buffer_read_bit =
+                  VK_ACCESS_2_DESCRIPTOR_BUFFER_READ_BIT_EXT,
+                invocation_mask_read_bit =
+                  VK_ACCESS_2_INVOCATION_MASK_READ_BIT_HUAWEI,
+                shader_binding_table_read_bit =
+                  VK_ACCESS_2_SHADER_BINDING_TABLE_READ_BIT_KHR,
+                micromap_read_bit = VK_ACCESS_2_MICROMAP_READ_BIT_EXT,
+                micromap_write_bit = VK_ACCESS_2_MICROMAP_WRITE_BIT_EXT,
+                optical_flow_read_bit = VK_ACCESS_2_OPTICAL_FLOW_READ_BIT_NV,
+                optical_flow_write_bit = VK_ACCESS_2_OPTICAL_FLOW_WRITE_BIT_NV,
+                // data_graph_read_bit = VK_ACCESS_2_DATA_GRAPH_READ_BIT_ARM,
+                // data_graph_write_bit = VK_ACCESS_2_DATA_GRAPH_WRITE_BIT_ARM,
+                // memory_decompression_read_bit =
+                //   VK_ACCESS_2_MEMORY_DECOMPRESSION_READ_BIT_EXT,
+                // memory_decompression_write_bit =
+                //   VK_ACCESS_2_MEMORY_DECOMPRESSION_WRITE_BIT_EXT
+            };
+
+            struct image_memory_barrier {
+                v2::pipeline_stage_flags src_stage_mask;
+                v2::access_flags src_access_mask;
+                v2::pipeline_stage_flags dst_stage_mask;
+                v2::access_flags dst_access_mask;
+                image_layout old_layout;
+                image_layout new_layout;
+                uint32_t src_queue_family_index = VK_QUEUE_FAMILY_IGNORED;
+                uint32_t dst_queue_family_index = VK_QUEUE_FAMILY_IGNORED;
+                image_subresource subresource_range{};
+            };
+        };
+
         //! @brief Equivalent to VkPipelineBindPoint
         enum class pipeline_bind_point : uint32_t {
             graphics =
@@ -1240,8 +1508,8 @@ export namespace vk {
         };
 
         struct scissor_params {
-            VkOffset2D offset;
-            VkExtent2D extent;
+            VkOffset2D offset{};
+            VkExtent2D extent{};
         };
 
         /**
@@ -1299,7 +1567,7 @@ export namespace vk {
         };
 
         struct renderpass_begin_params {
-            VkExtent2D extent;
+            VkExtent2D extent{};
             VkFramebuffer current_framebuffer = nullptr;
             std::array<float, 4> color;
             subpass_contents subpass;
@@ -1319,6 +1587,12 @@ export namespace vk {
             max_bit =
               VK_COMMAND_BUFFER_USAGE_FLAG_BITS_MAX_ENUM // Represents
                                                          // VK_COMMAND_BUFFER_USAGE_FLAG_BITS_MAX_ENUM
+        };
+
+        struct group_count {
+            uint32_t x = 1;
+            uint32_t y = 1;
+            uint32_t z = 1;
         };
 
         /**
@@ -1434,7 +1708,7 @@ export namespace vk {
             all = VK_SHADER_STAGE_ALL,
             raygen_khr = VK_SHADER_STAGE_RAYGEN_BIT_KHR,
             raygen_nv = VK_SHADER_STAGE_RAYGEN_BIT_NV,
-            any_hit_kht = VK_SHADER_STAGE_ANY_HIT_BIT_KHR,
+            any_hit_khr = VK_SHADER_STAGE_ANY_HIT_BIT_KHR,
             closest_hit_khr = VK_SHADER_STAGE_CLOSEST_HIT_BIT_KHR,
             miss_bit_khr = VK_SHADER_STAGE_MISS_BIT_KHR,
             intersection_khr = VK_SHADER_STAGE_INTERSECTION_BIT_KHR,
@@ -1443,6 +1717,12 @@ export namespace vk {
             mesh_bit_ext = VK_SHADER_STAGE_MESH_BIT_EXT,
             supass_shading_huawei = VK_SHADER_STAGE_SUBPASS_SHADING_BIT_HUAWEI,
             undefined
+        };
+
+        struct push_constant_range {
+            shader_stage stage;
+            uint32_t offset = 0;
+            uint32_t range = 0;
         };
 
         enum class descriptor_layout_flag {

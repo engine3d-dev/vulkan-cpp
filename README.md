@@ -40,11 +40,11 @@ The build directory will be located in the demo that you built.
 Executable path will be as the following:
 
 ```bash
-./demo/<demo-dir>/build/Debug/<executable>
+./demos/build/Debug/<demo-exe>
 ```
 
 For demo 6 this is where the executable is located:
 
 ```bash
-./demo/6-graphics-pipeline/build/Debug/graphics-pipeline
+./demos/build/Debug/6-graphics-pipeline
 ```

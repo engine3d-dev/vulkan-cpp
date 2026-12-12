@@ -5,6 +5,8 @@ module;
 #include <vector>
 #include <cstdint>
 #include <array>
+#include <ranges>
+#include <algorithm>
 
 export module vk:pipeline;
 
@@ -75,12 +77,6 @@ export namespace vk {
             bool stencil_test_enable = false;
         };
 
-        struct push_constant_range {
-            shader_stage stage;
-            uint32_t offset = 0;
-            uint32_t range = 0;
-        };
-
         /**
          * @param renderpass is required for a VkPipeline to know up front
          * @param shader_modules is a std::span<VkShaderModule> of the loaded
@@ -106,9 +102,9 @@ export namespace vk {
          */
         struct pipeline_params {
             bool use_render_pipeline = false;
-            std::span<const uint32_t> color_attachment_formats = {};
-            const uint32_t depth_format;
-            const uint32_t stencil_format;
+            std::span<const vk::format> color_attachment_formats = {};
+            const vk::format depth_format;
+            const vk::format stencil_format;
             VkRenderPass renderpass = nullptr;
             std::span<const shader_handle> shader_modules{};
             std::span<const VkVertexInputAttributeDescription>
@@ -459,8 +455,7 @@ export namespace vk {
              * // bound to current command buffer
              * // in this example we set binding point to
              * VK_PIPELINE_BIND_POINT_GRAPHICS
-             * graphics_pipeline.bind(current_command,
-             * pipeline_bind_point::graphics);
+             * graphics_pipeline.bind(current_command);
              * ```
              *
              * @param p_command is the current command buffer the graphics
@@ -471,13 +466,11 @@ export namespace vk {
              * More info on vulkan's official
              * [docs](https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdBindPipeline.html)
              */
-            void bind(const VkCommandBuffer& p_command,
-                      pipeline_bind_point p_bind_point =
-                        pipeline_bind_point::graphics) {
-                vkCmdBindPipeline(
-                  p_command,
-                  static_cast<VkPipelineBindPoint>(p_bind_point),
-                  m_pipeline);
+            void bind(const VkCommandBuffer& p_command) {
+                vkCmdBindPipeline(p_command,
+                                  static_cast<VkPipelineBindPoint>(
+                                    pipeline_bind_point::graphics),
+                                  m_pipeline);
             }
 
             /**
