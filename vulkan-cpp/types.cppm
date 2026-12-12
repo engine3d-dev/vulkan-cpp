@@ -1348,7 +1348,7 @@ export namespace vk {
         // Any enum or parameters specified in v2 meaning these are
         // modern Vulkan-added parameters that are used for control.
         namespace v2 {
-            enum class pipeline_stage_flags : uint32_t {
+            enum class pipeline_stage_flags : uint64_t {
                 top_of_pipe = VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT_KHR,
                 draw_indirect = VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT_KHR,
                 vertex_input_bit = VK_PIPELINE_STAGE_2_VERTEX_INPUT_BIT_KHR,
@@ -1369,15 +1369,27 @@ export namespace vk {
                 color_attachment_output =
                   VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR,
                 compute_shader_bit = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR,
-                transient_bit = VK_PIPELINE_STAGE_2_TRANSFER_BIT_KHR,
+                transfer_bit = VK_PIPELINE_STAGE_2_TRANSFER_BIT_KHR,
                 bottom_of_pipe = VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT_KHR,
                 host_bit = VK_PIPELINE_STAGE_2_HOST_BIT_KHR,
                 all_graphics_bit = VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT_KHR,
                 all_commands_bit = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT_KHR,
+                copy_bit = VK_PIPELINE_STAGE_2_COPY_BIT_KHR,
+                resolve_bit = VK_PIPELINE_STAGE_2_RESOLVE_BIT_KHR,
+                blit_bit = VK_PIPELINE_STAGE_2_BLIT_BIT,
+                clear_bit = VK_PIPELINE_STAGE_2_CLEAR_BIT_KHR,
+                index_input_bit = VK_PIPELINE_STAGE_2_INDEX_INPUT_BIT_KHR,
+                vertex_attribute_input_bit =
+                  VK_PIPELINE_STAGE_2_VERTEX_ATTRIBUTE_INPUT_BIT_KHR,
+                pre_rasterization_shaders_bit =
+                  VK_PIPELINE_STAGE_2_PRE_RASTERIZATION_SHADERS_BIT_KHR,
+                fragment_shading_rate_attachment_bit =
+                  VK_PIPELINE_STAGE_2_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR,
                 none = VK_PIPELINE_STAGE_2_NONE_KHR
             };
 
-            enum class access_flags : uint32_t {
+            enum class access_flags : uint64_t {
+                none = VK_ACCESS_2_NONE_KHR,
                 indirect_command_read_bit =
                   VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT_KHR,
                 index_read_bit = VK_ACCESS_2_INDEX_READ_BIT_KHR,
@@ -1401,7 +1413,60 @@ export namespace vk {
                 host_read_bit = VK_ACCESS_2_HOST_READ_BIT_KHR,
                 host_write_bit = VK_ACCESS_2_HOST_WRITE_BIT_KHR,
                 memory_read_bit = VK_ACCESS_2_MEMORY_READ_BIT_KHR,
-                memory_write_bit = VK_ACCESS_2_MEMORY_WRITE_BIT_KHR
+                memory_write_bit = VK_ACCESS_2_MEMORY_WRITE_BIT_KHR,
+                shader_sampled_read_bit =
+                  VK_ACCESS_2_SHADER_SAMPLED_READ_BIT_KHR,
+                video_decode_read_bit = VK_ACCESS_2_VIDEO_DECODE_READ_BIT_KHR,
+                video_decode_write_bit = VK_ACCESS_2_VIDEO_DECODE_WRITE_BIT_KHR,
+                // sampler_heap_read_bit =
+                // VK_ACCESS_2_SAMPLER_HEAP_READ_BIT_EXT, resource_heap_read_bit
+                // = VK_ACCESS_2_RESOURCE_HEAP_READ_BIT_EXT,
+                video_encode_read_bit = VK_ACCESS_2_VIDEO_ENCODE_READ_BIT_KHR,
+                video_encode_write_bit = VK_ACCESS_2_VIDEO_ENCODE_WRITE_BIT_KHR,
+                // shader_tile_attachment_read_bit =
+                //   VK_ACCESS_2_SHADER_TILE_ATTACHMENT_READ_BIT_QCOM,
+                // shader_tile_attachment_write_bit =
+                //   VK_ACCESS_2_SHADER_TILE_ATTACHMENT_WRITE_BIT_QCOM,
+                transform_feedback_write_bit =
+                  VK_ACCESS_2_TRANSFORM_FEEDBACK_WRITE_BIT_EXT,
+                transform_feedback_counter_read_bit =
+                  VK_ACCESS_2_TRANSFORM_FEEDBACK_COUNTER_READ_BIT_EXT,
+                transform_feedback_counter_write_bit =
+                  VK_ACCESS_2_TRANSFORM_FEEDBACK_COUNTER_WRITE_BIT_EXT,
+                conditional_rendering_read_bit =
+                  VK_ACCESS_2_CONDITIONAL_RENDERING_READ_BIT_EXT,
+                command_preprocess_read_bit =
+                  VK_ACCESS_2_COMMAND_PREPROCESS_READ_BIT_EXT,
+                command_preprocess_write_bit =
+                  VK_ACCESS_2_COMMAND_PREPROCESS_WRITE_BIT_EXT,
+                fragment_shading_rate_attachment_read_bit =
+                  VK_ACCESS_2_FRAGMENT_SHADING_RATE_ATTACHMENT_READ_BIT_KHR,
+                shading_rate_image_read_bit =
+                  VK_ACCESS_2_SHADING_RATE_IMAGE_READ_BIT_NV,
+                acceleration_structure_read_bit =
+                  VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR,
+                acceleration_structure_write_bit =
+                  VK_ACCESS_2_ACCELERATION_STRUCTURE_WRITE_BIT_KHR,
+                fragment_density_map_read_bit =
+                  VK_ACCESS_2_FRAGMENT_DENSITY_MAP_READ_BIT_EXT,
+                color_attachment_read_noncoherent_bit =
+                  VK_ACCESS_2_COLOR_ATTACHMENT_READ_NONCOHERENT_BIT_EXT,
+                descriptor_buffer_read_bit =
+                  VK_ACCESS_2_DESCRIPTOR_BUFFER_READ_BIT_EXT,
+                invocation_mask_read_bit =
+                  VK_ACCESS_2_INVOCATION_MASK_READ_BIT_HUAWEI,
+                shader_binding_table_read_bit =
+                  VK_ACCESS_2_SHADER_BINDING_TABLE_READ_BIT_KHR,
+                micromap_read_bit = VK_ACCESS_2_MICROMAP_READ_BIT_EXT,
+                micromap_write_bit = VK_ACCESS_2_MICROMAP_WRITE_BIT_EXT,
+                optical_flow_read_bit = VK_ACCESS_2_OPTICAL_FLOW_READ_BIT_NV,
+                optical_flow_write_bit = VK_ACCESS_2_OPTICAL_FLOW_WRITE_BIT_NV,
+                // data_graph_read_bit = VK_ACCESS_2_DATA_GRAPH_READ_BIT_ARM,
+                // data_graph_write_bit = VK_ACCESS_2_DATA_GRAPH_WRITE_BIT_ARM,
+                // memory_decompression_read_bit =
+                //   VK_ACCESS_2_MEMORY_DECOMPRESSION_READ_BIT_EXT,
+                // memory_decompression_write_bit =
+                //   VK_ACCESS_2_MEMORY_DECOMPRESSION_WRITE_BIT_EXT
             };
 
             struct image_memory_barrier {
@@ -1643,7 +1708,7 @@ export namespace vk {
             all = VK_SHADER_STAGE_ALL,
             raygen_khr = VK_SHADER_STAGE_RAYGEN_BIT_KHR,
             raygen_nv = VK_SHADER_STAGE_RAYGEN_BIT_NV,
-            any_hit_kht = VK_SHADER_STAGE_ANY_HIT_BIT_KHR,
+            any_hit_khr = VK_SHADER_STAGE_ANY_HIT_BIT_KHR,
             closest_hit_khr = VK_SHADER_STAGE_CLOSEST_HIT_BIT_KHR,
             miss_bit_khr = VK_SHADER_STAGE_MISS_BIT_KHR,
             intersection_khr = VK_SHADER_STAGE_INTERSECTION_BIT_KHR,

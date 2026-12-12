@@ -376,10 +376,7 @@ public:
             },
         };
 
-        vk::shader_resource_info shader_info = {
-            .sources = sources,
-        };
-        m_skybox_shaders = vk::shader_resource(m_device, shader_info);
+        m_skybox_shaders = vk::shader_resource(m_device, sources);
         m_skybox_shaders.vertex_attributes(attribute);
 
         // set=0 binding=0 UBO: mat4 VP

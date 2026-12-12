@@ -20,6 +20,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <expected>
+#include <ranges>
 
 #ifndef STB_IMAGE_IMPLEMENTATION
 #define STB_IMAGE_IMPLEMENTATION
@@ -411,13 +412,7 @@ main() {
     };
 
     // To render triangle, we do not need to set any vertex attributes
-    vk::shader_resource_info shader_info = {
-        .sources = shader_sources,
-        .vertex_attributes =
-          attributes // this is to explicitly set to none, but also dont need to
-                     // set this at all regardless
-    };
-    vk::shader_resource geometry_resource(logical_device, shader_info);
+    vk::shader_resource geometry_resource(logical_device, shader_sources);
     geometry_resource.vertex_attributes(attributes);
 
     // Setting up descriptor sets for graphics pipeline
@@ -622,8 +617,8 @@ main() {
         const VkBuffer vertex = test_vbo;
         uint64_t offset = 0;
 
-        current.bind_vertex_buffers(std::span<const VkBuffer>(&vertex, 1),
-                                    std::span<uint64_t>(&offset, 1));
+        current.bind_vertex_buffers(std::views::single(vertex),
+                                    std::views::single(offset));
 
         if (!indices.empty()) {
             current.bind_index_buffers32(test_ibo);

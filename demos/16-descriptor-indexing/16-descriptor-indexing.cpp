@@ -374,12 +374,12 @@ main() {
     vk::instance api_instance(config, debug_callback_info);
 
     // setting up physical device
-#ifdef __WIN32__
+#if defined(_WIN32) || defined(__WIN32__)
     std::expected<vk::physical_device, VkResult> res =
       api_instance.enumerate_physical_device(vk::physical_gpu::discrete);
 #endif
 
-#ifdef __APPLE__
+#if __APPLE__
     std::expected<vk::physical_device, VkResult> res =
       api_instance.enumerate_physical_device(vk::physical_gpu::integrated);
 #endif
@@ -536,12 +536,7 @@ main() {
     };
 
     // To render triangle, we do not need to set any vertex attributes
-    vk::shader_resource_info shader_info = {
-        .sources = shader_sources,
-        .vertex_attributes = {} // this is to explicitly set to none, but also
-                                // dont need to set this at all regardless
-    };
-    vk::shader_resource geometry_resource(logical_device, shader_info);
+    vk::shader_resource geometry_resource(logical_device, shader_sources);
 
     // Setting up vertex attributes in the test shaders
     std::array<vk::vertex_attribute_entry, 4> attribute_entries = {
@@ -639,21 +634,21 @@ main() {
         vk::dynamic_state::viewport, vk::dynamic_state::scissor
     };
 
-    uint32_t format = static_cast<uint32_t>(surface_properties.format.format);
-    uint32_t vertex_mask = static_cast<uint32_t>(vk::shader_stage::vertex);
-    uint32_t fragment_mask = static_cast<uint32_t>(vk::shader_stage::fragment);
-    uint32_t stage_mask = vertex_mask | fragment_mask;
-    vk::shader_stage stage = static_cast<vk::shader_stage>(stage_mask);
+    vk::shader_stage stage =
+      vk::shader_stage::vertex | vk::shader_stage::fragment;
     vk::push_constant_range range = {
         .stage = stage,
         .offset = 0,
         .range = sizeof(push_constant_data),
     };
+
+    auto color_format =
+      static_cast<vk::format>(surface_properties.format.format);
     vk::pipeline_params pipeline_configuration = {
         .use_render_pipeline = true,
-        .color_attachment_formats = std::span<const uint32_t>(&format, 1),
-        .depth_format = static_cast<uint32_t>(depth_format),
-        .stencil_format = static_cast<uint32_t>(depth_format),
+        .color_attachment_formats = std::span<vk::format>(&color_format, 1),
+        .depth_format = static_cast<vk::format>(depth_format),
+        .stencil_format = static_cast<vk::format>(depth_format),
         .renderpass = nullptr,
         .shader_modules = geometry_resource.handles(),
         .vertex_attributes = geometry_resource.vertex_attributes(),
@@ -834,8 +829,8 @@ main() {
 
         const VkBuffer vertex = test_model.vertex_handle();
         uint64_t offset = 0;
-        current.bind_vertex_buffers(std::span<const VkBuffer>(&vertex, 1),
-                                    std::span<uint64_t>(&offset, 1));
+        current.bind_vertex_buffers(std::views::single(vertex),
+                                    std::views::single(offset));
 
         if (test_model.has_indices()) {
             current.bind_index_buffers32(test_model.index_handle());

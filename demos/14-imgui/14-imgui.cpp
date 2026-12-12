@@ -591,12 +591,7 @@ main() {
     };
 
     // To render triangle, we do not need to set any vertex attributes
-    vk::shader_resource_info shader_info = {
-        .sources = shader_sources,
-        .vertex_attributes =
-          attributes // NOT NEEDED: Specifying vertex attributes
-    };
-    vk::shader_resource geometry_resource(logical_device, shader_info);
+    vk::shader_resource geometry_resource(logical_device, shader_sources);
     geometry_resource.vertex_attributes(attributes);
 
     // Set 0: For Uniform BUffers (or global scene data)
