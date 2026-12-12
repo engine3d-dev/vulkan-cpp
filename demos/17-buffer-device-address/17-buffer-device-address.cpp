@@ -835,8 +835,7 @@ main() {
         };
         ubo.proj[1][1] *= -1;
 
-        test_ubo.transfer<global_uniform>(
-          std::span<const global_uniform>(&ubo, 1));
+        test_ubo.transfer<global_uniform>(std::views::single(ubo));
 
         const uint64_t ubo_address = test_ubo.get_device_address();
         push_constant_data push = {
