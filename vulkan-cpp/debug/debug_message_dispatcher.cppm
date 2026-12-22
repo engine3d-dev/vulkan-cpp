@@ -263,10 +263,12 @@ export namespace vk::ext {
          * filtering and log path as validation layers, with queue,
          * command-buffer, and object context to shoiw where it occurred. No-ops
          * if the extension is not loaded.
-         * 
+         *
          * @param p_severity is the severe filter level for this message
-         * @param p_message_type is the category mask (general, validation, performance).
-         * @param p_callback_data stores message, ID, and related labels or objects.
+         * @param p_message_type is the category mask (general, validation,
+         * performance).
+         * @param p_callback_data stores message, ID, and related labels or
+         * objects.
          *
          *
          * Usage Example:
