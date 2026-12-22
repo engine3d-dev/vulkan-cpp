@@ -6,6 +6,9 @@ module;
 #include <string>
 #include <cstdint>
 #include <bit>
+#include <vector>
+#include <iterator>
+#include <algorithm>
 
 export module vk:debug_message_dispatcher;
 
@@ -251,16 +254,114 @@ export namespace vk::ext {
               m_instance, p_messenger, p_allocator);
         }
 
-        // VkResult submit_debug_message() {
-        //     auto exp = m_loader->destroy_debug_utils_messenger();
+        void submit_debug_message(
+          vk::message p_severity,
+          vk::debug p_message_type,
+          const debug_messenger_callback_data& p_callback_data) {
+            auto exp = m_loader->submit_debug_utils_message();
 
-        //     if (!exp.has_value()) {
-        //         return exp.error();
-        //     }
+            if (!exp.has_value()) {
+                return;
+            }
 
-        //     auto vkSubmitDebugUtilsMessageEXT = exp.value();
-        //     return vkSubmitDebugUtilsMessageEXT();
-        // }
+            std::vector<VkDebugUtilsLabelEXT> debug_utils_labels;
+            debug_utils_labels.reserve(p_callback_data.queue_labels.size());
+
+            // for (const auto& label : p_callback_data.queue_labels) {
+                // debug_utils_labels.emplace_back(
+                //   VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
+                //   nullptr,
+                //   label.label_name.data(),
+                //   { label.color[0],
+                //     label.color[1],
+                //     label.color[2],
+                //     label.color[3] });
+            // }
+            std::transform(p_callback_data.queue_labels.begin(),
+            p_callback_data.queue_labels.end(),
+            std::back_inserter(debug_utils_labels),
+            [](const auto& cmd_label) {
+                // Assigning Parameters
+                return VkDebugUtilsLabelEXT{
+                    .sType =
+                        VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
+                    .pNext = nullptr,
+                    .pLabelName = cmd_label.label_name.c_str(),
+                    .color = { cmd_label.color[0],
+                                cmd_label.color[1],
+                                cmd_label.color[2],
+                                cmd_label.color[3] },
+                };
+            });
+
+            std::vector<VkDebugUtilsLabelEXT> cmd_buffer_labels;
+            cmd_buffer_labels.reserve(p_callback_data.cmd_buf_labels.size());
+
+            // for (const auto& cmd_label : p_callback_data.cmd_buf_labels) {
+            //     cmd_buffer_labels.emplace_back(
+            //       VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
+            //       nullptr,
+            //       cmd_label.label_name.c_str(),
+            //       { cmd_label.color[0],
+            //         cmd_label.color[1],
+            //         cmd_label.color[2],
+            //         cmd_label.color[3] });
+            // }
+
+            std::transform(p_callback_data.cmd_buf_labels.begin(),
+            p_callback_data.cmd_buf_labels.end(),
+            std::back_inserter(cmd_buffer_labels),
+            [](const auto& cmd_label) {
+                // Assigning Parameters
+                return VkDebugUtilsLabelEXT{
+                    .sType =
+                        VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
+                    .pNext = nullptr,
+                    .pLabelName = cmd_label.label_name.c_str(),
+                    .color = { cmd_label.color[0],
+                                cmd_label.color[1],
+                                cmd_label.color[2],
+                                cmd_label.color[3] },
+                };
+            });
+
+            std::vector<VkDebugUtilsObjectNameInfoEXT> objects;
+            objects.reserve(p_callback_data.objects.size());
+
+            for (const auto& object : p_callback_data.objects) {
+                objects.emplace_back(
+                  VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT,
+                  nullptr,
+                  static_cast<VkObjectType>(object.object_type),
+                  object.object_handle,
+                  object.object_name.data());
+            }
+
+            VkDebugUtilsMessengerCallbackDataEXT callback_data = {
+                .sType =
+                  VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CALLBACK_DATA_EXT,
+                .pNext = nullptr,
+                .flags = 0,
+                .pMessageIdName = p_callback_data.message_name.data(),
+                .messageIdNumber = p_callback_data.message_id,
+                .pMessage = p_callback_data.message.data(),
+                .queueLabelCount =
+                  static_cast<uint32_t>(debug_utils_labels.size()),
+                .pQueueLabels = debug_utils_labels.data(),
+                .cmdBufLabelCount =
+                  static_cast<uint32_t>(cmd_buffer_labels.size()),
+                .pCmdBufLabels = cmd_buffer_labels.data(),
+                .objectCount = static_cast<uint32_t>(objects.size()),
+                .pObjects = objects.data(),
+            };
+
+            auto vkSubmitDebugUtilsMessageEXT = exp.value();
+            vkSubmitDebugUtilsMessageEXT(
+              m_instance,
+              static_cast<VkDebugUtilsMessageSeverityFlagBitsEXT>(p_severity),
+              static_cast<VkDebugUtilsMessageTypeFlagsEXT>(p_message_type),
+              &callback_data);
+        }
 
     private:
         VkInstance m_instance = nullptr;
