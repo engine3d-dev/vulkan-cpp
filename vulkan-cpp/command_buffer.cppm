@@ -763,7 +763,7 @@ export namespace vk {
                       static_cast<uint32_t>(barriers.size()),
                     .pImageMemoryBarriers = barriers.data(),
                 };
-                vkCmdPipelineBarrier2(p_command, &dependency_info);
+                vkCmdPipelineBarrier2(m_command_buffer, &dependency_info);
             }
 
             /**
@@ -800,24 +800,24 @@ export namespace vk {
              */
             void pipeline_barriers(
               std::span<const v2::buffer_memory_barrier> p_memory_barriers) {
-                std::vector<VkBufferMemoryBarrier> buffer_memory_barriers;
+                std::vector<VkBufferMemoryBarrier2> buffer_memory_barriers;
                 buffer_memory_barriers.reserve(p_memory_barriers.size());
 
                 for (const auto& barrier : p_memory_barriers) {
-                    VkBufferMemoryBarrier memory_barrier = {
+                    VkBufferMemoryBarrier2 memory_barrier = {
                         .sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2,
                         .pNext = nullptr,
                         .srcStageMask =
-                          static_cast<VkPipelineStageFlags>(barrier.src_stage),
+                          static_cast<VkPipelineStageFlags2>(barrier.src_stage),
                         .srcAccessMask =
-                          static_cast<VkAccessFlags>(barrier.src_access),
+                          static_cast<VkAccessFlags2>(barrier.src_access),
                         .dstStageMask =
-                          static_cast<VkPipelineStageFlags>(barrier.dst_stage),
+                          static_cast<VkPipelineStageFlags2>(barrier.dst_stage),
                         .dstAccessMask =
                           static_cast<VkAccessFlags>(barrier.dst_access),
                         .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
                         .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-                        .buffer = barrier.handle,
+                        .buffer = barrier.buffer,
                         .offset = barrier.offset,
                         .size = barrier.size,
                     };
@@ -837,7 +837,7 @@ export namespace vk {
                     .pImageMemoryBarriers = nullptr,
                 };
 
-                vkCmdPipelineBarrier2(m_command, &dep_info);
+                vkCmdPipelineBarrier2(m_command_buffer, &dep_info);
             }
 
             /**
