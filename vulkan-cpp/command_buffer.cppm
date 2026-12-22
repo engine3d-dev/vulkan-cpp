@@ -685,6 +685,162 @@ export namespace vk {
             }
 
             /**
+             * @brief Records one or more image memory barriers targeting an
+             * image.
+             *
+             * Tells the driver to synchronize an `VkImage` across pipeline
+             * stages, memory accesses, image layouts, and queue families. The
+             * driver turns those barriers into cache flushes, invalidations,
+             * and metadata updates (DCC, HiZ, or FMask).
+             *
+             * This allows the driver to order prior work before later work gets
+             * executed, control cache availability on an image, including the
+             * transition layout when needed.
+             *
+             * This call sends the `VkDependencyInfo` with the `dependencyFlags`
+             * set to zero.
+             *
+             * @brief Additional Considerations
+             *
+             * +------------------+----------------------------+---------------+
+             * oldLayout          |   barrier (image)         |      newLayout |
+             * +---------------------------------------------------------------+
+             * UNDEFINED          ─> drop meta / fast-clear ─> ATTACH/GENERAL
+             * COLOR_ATTACHMENT   ─> flush + compress  ─> SHADER_READ_ONLY
+             * SHADER_READ_ONLY   ─> invalidate / keep ─> TRANSFER_SRC/GENERAL
+             * DEPTH_ATTACHMENT   ─> HiZe / flush  ─> DEPTH_READ_ONLY/GENERAL
+             * +---------------------------------------------------------------+
+             *
+             * @brief Compression/Layout Transitions:
+             * - UNDEFINED drops old data so drivers can discard processing
+             * them.
+             * - Cross-engine hops can force decompression/resolves when target
+             * unit lack compression support.
+             * - Depth/stencil transitions may refresh HiZ /depth data; aspect
+             * masks must match the image (e.g. depth_bit, stencil_bit)
+             * - old_layout must match the tracked state (or UNDEFINED);
+             * HOST_BIT only allows for host-valid layouts (e.g. preinitialized)
+             *
+             */
+            void pipeline_barriers(
+              std::span<const v2::image_memory_barrier> p_barriers) {
+                std::vector<VkImageMemoryBarrier2> barriers;
+                barriers.reserve(p_barriers.size());
+                for (const auto& barrier : p_barriers) {
+                    VkImageMemoryBarrier2 image_memory_barrier = {
+                        .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
+                        .pNext = nullptr,
+                        .srcStageMask = static_cast<VkPipelineStageFlags>(barrier.src_stage_mask),
+                        .srcAccessMask = static_cast<VkAccessFlags>(barrier.src_access_mask),
+                        .dstStageMask = static_cast<VkPipelineStageFlags>(barrier.dst_stage_mask),
+                        .dstAccessMask = static_cast<VkAccessFlags>(barrier.dst_access_mask),
+                        .oldLayout = static_cast<VkImageLayout>(barrier.old_layout),
+                        .newLayout = static_cast<VkImageLayout>(barrier.new_layout),
+                        .srcQueueFamilyIndex = barrier.src_queue_family_index,
+                        .dstQueueFamilyIndex = barrier.dst_queue_family_index,
+                        .image = barrier.image,
+                        .subresourceRange = {
+                            .aspectMask = static_cast<VkImageAspectFlags>(barrier.subresource_range.aspect_mask),
+                            .baseMipLevel = barrier.subresource_range.base_mip_level,
+                            .levelCount = barrier.subresource_range.level_count,
+                            .baseArrayLayer = barrier.subresource_range.base_array_layer,
+                            .layerCount = barrier.subresource_range.layer_count,
+                        },
+                    };
+
+                    barriers.emplace_back(image_memory_barrier);
+                }
+
+                VkDependencyInfo dependency_info = {
+                    .sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
+                    .pNext = nullptr,
+                    .dependencyFlags = 0,
+                    .memoryBarrierCount = 0,
+                    .pMemoryBarriers = nullptr,
+                    .bufferMemoryBarrierCount = 0,
+                    .pBufferMemoryBarriers = nullptr,
+                    .imageMemoryBarrierCount =
+                      static_cast<uint32_t>(barriers.size()),
+                    .pImageMemoryBarriers = barriers.data(),
+                };
+                vkCmdPipelineBarrier2(p_command, &dependency_info);
+            }
+
+            /**
+             *  @brief Records multiple buffer memory barriers on particular
+             * `VkBuffer`'s.
+             *
+             * Tells the GPU to finish earler work on a buffer before later work
+             * reads or writes to it, keeping caches in sync. Buffers has no
+             * image layouts or compression involved.
+             *
+             * Sets the `dependencyFlags` to zero and no global or image
+             * barriers.
+             *
+             * +----------------+---------------------+----------------------+
+             * range            |   barrier (buffer)  |         scope        |
+             * +-------------------------------------------------------------+
+             * offset .. +size |   flush/inval/wait   | stage (src -> dst)   |
+             * VK_WHOLE_SIZE   |   Full Buffer Sync   | Access (src -> dst)  |
+             * NO_QFO_TRANSFER |  QUEUE_FAMILY_IGNORE | same-queue only      |
+             * +-------------------------------------------------------------+
+             *
+             * @brief Additional Notes
+             * - Queue Ownership: Sets both queue indices (src and dst) to
+             * `VK_QUEUE_FAMILY_IGNORED`, meaning the buffer stays on the
+             * current queue and no cross-queue ownership is involved.
+             * - Range & Alignment: Clamped `offset` and `size`
+             * (`VK_WHOLE_SIZE`); out-of-bounds range or invalid `HOST_BIT`
+             * access masks trigger validation errors.
+             * - Overlap: Barriers do not automatically lock a buffer region, if
+             * two barriers touch those same regions. The GPU still needs to
+             * know when to wait via stages (src -> dst) and which cache to push
+             * out and re-read via accesses (src -> dst).
+             *
+             */
+            void pipeline_barriers(
+              std::span<const v2::buffer_memory_barrier> p_memory_barriers) {
+                std::vector<VkBufferMemoryBarrier> buffer_memory_barriers;
+                buffer_memory_barriers.reserve(p_memory_barriers.size());
+
+                for (const auto& barrier : p_memory_barriers) {
+                    VkBufferMemoryBarrier memory_barrier = {
+                        .sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2,
+                        .pNext = nullptr,
+                        .srcStageMask =
+                          static_cast<VkPipelineStageFlags>(barrier.src_stage),
+                        .srcAccessMask =
+                          static_cast<VkAccessFlags>(barrier.src_access),
+                        .dstStageMask =
+                          static_cast<VkPipelineStageFlags>(barrier.dst_stage),
+                        .dstAccessMask =
+                          static_cast<VkAccessFlags>(barrier.dst_access),
+                        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                        .buffer = barrier.handle,
+                        .offset = barrier.offset,
+                        .size = barrier.size,
+                    };
+                    buffer_memory_barriers.emplace_back(memory_barrier);
+                }
+
+                VkDependencyInfo dep_info = {
+                    .sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
+                    .pNext = nullptr,
+                    .dependencyFlags = 0,
+                    .memoryBarrierCount = 0,
+                    .pMemoryBarriers = nullptr,
+                    .bufferMemoryBarrierCount =
+                      static_cast<uint32_t>(buffer_memory_barriers.size()),
+                    .pBufferMemoryBarriers = buffer_memory_barriers.data(),
+                    .imageMemoryBarrierCount = 0,
+                    .pImageMemoryBarriers = nullptr,
+                };
+
+                vkCmdPipelineBarrier2(m_command, &dep_info);
+            }
+
+            /**
              * @brief Copies regions of a source image to a destination image
              *  supporting scaling, filtering, and format conversions.
              *
