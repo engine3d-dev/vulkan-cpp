@@ -493,7 +493,9 @@ main() {
 
         // pipeline barrier for color attachment to transition from undefined to
         // color optimal layout
+
         vk::v2::image_memory_barrier color_memory_barrier = {
+            .image = swapchain_images[current_frame],
             .src_stage_mask  = vk::v2::pipeline_stage_flags::top_of_pipe,
             .src_access_mask = vk::v2::access_flags::memory_read_bit,
             .dst_stage_mask  = vk::v2::pipeline_stage_flags::color_attachment_output,
@@ -504,12 +506,13 @@ main() {
                 .aspect_mask = vk::image_aspect_flags::color_bit,
             },
         };
-        swapchain_images[current_frame].pipeline_barriers(
-          current, std::views::single(color_memory_barrier));
+
+        current.pipeline_barriers(std::views::single(color_memory_barrier));
 
         // pipeline barrier for depth attachment to transition from undefined to
         // depth optimal layout
         vk::v2::image_memory_barrier image_depth_memory_barrier = {
+            .image = swapchain_depth_images[current_frame],
             .src_stage_mask  = vk::v2::pipeline_stage_flags::top_of_pipe,
             .src_access_mask = vk::v2::access_flags::memory_read_bit,
             .dst_stage_mask  = vk::v2::pipeline_stage_flags::early_fragment_shader_bit,
@@ -520,8 +523,8 @@ main() {
                 .aspect_mask = vk::image_aspect_flags::depth_bit | vk::image_aspect_flags::stencil_bit,
             },
         };
-        swapchain_depth_images[current_frame].pipeline_barriers(
-          current, std::views::single(image_depth_memory_barrier));
+        current.pipeline_barriers(
+          std::views::single(image_depth_memory_barrier));
 
         vk::rendering_attachment color_render_attachment = {
             .image_view = swapchain_images[current_frame].image_view(),
@@ -586,6 +589,7 @@ main() {
         // optimal to present src layout reusing image_memory_barrier variable
         // to set the new layout transition for the color attachment
         color_memory_barrier = {
+            .image = swapchain_images[current_frame],
             .src_stage_mask  = vk::v2::pipeline_stage_flags::color_attachment_output,
             .src_access_mask = vk::v2::access_flags::color_attachment_write_bit,
             .dst_stage_mask  = vk::v2::pipeline_stage_flags::bottom_of_pipe,
@@ -596,8 +600,7 @@ main() {
                 .aspect_mask = vk::image_aspect_flags::color_bit,
             },
         };
-        swapchain_images[current_frame].pipeline_barriers(
-          current, std::views::single(color_memory_barrier));
+        current.pipeline_barriers(std::views::single(color_memory_barrier));
 
         current.end();
 

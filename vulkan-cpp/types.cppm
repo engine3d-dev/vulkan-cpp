@@ -1470,6 +1470,7 @@ export namespace vk {
             };
 
             struct image_memory_barrier {
+                VkImage image = nullptr;
                 v2::pipeline_stage_flags src_stage_mask;
                 v2::access_flags src_access_mask;
                 v2::pipeline_stage_flags dst_stage_mask;
@@ -1479,6 +1480,20 @@ export namespace vk {
                 uint32_t src_queue_family_index = VK_QUEUE_FAMILY_IGNORED;
                 uint32_t dst_queue_family_index = VK_QUEUE_FAMILY_IGNORED;
                 image_subresource subresource_range{};
+            };
+
+            struct buffer_memory_barrier {
+                VkBuffer buffer;
+                uint64_t offset = 0;
+                uint64_t size = 0;
+                v2::pipeline_stage_flags src_stage;
+                v2::access_flags src_access;
+                v2::pipeline_stage_flags dst_stage;
+                v2::access_flags dst_access;
+                image_layout old_layout;
+                image_layout new_layout;
+                uint32_t src_queue_family_index = VK_QUEUE_FAMILY_IGNORED;
+                uint32_t dst_queue_family_index = VK_QUEUE_FAMILY_IGNORED;
             };
         };
 
