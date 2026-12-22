@@ -58,8 +58,8 @@ target_sources(${PROJECT_NAME} PUBLIC
     vulkan-cpp/dyn/buffer.cppm
     vulkan-cpp/image.cppm
     vulkan-cpp/timeline_semaphore.cppm
-    # vulkan-cpp/debug/debug_message.cppm
     vulkan-cpp/debug/debug_extension_loader.cppm
+    vulkan-cpp/debug/debug_message_dispatcher.cppm
 )
 
 install(
