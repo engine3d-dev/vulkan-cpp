@@ -24,11 +24,14 @@ These demos are built altogether and can meant to represent a clear use of the v
 
 Each demo contains a README with instructions to walk you through to getting the demo code to work.
 
-> [!NOTE]
-> `build_type=Release` to build without debug symbols and with optimization
-> `build_type=Debug` to build with debug symbols enabled
-> `build_type=RelWithDebInfo` to build in release but with debug symbols enabled.
-> `build_type=MinSizeRel` to build with minimal executable size.
+
+**Release**: Build without debug symbols and with optimization.
+
+**Debug**: Build with debug symbols enabled.
+
+**RelWithDebInfo**: Build in release but with debug symbols enabled.
+
+**MinSizeRel**: Build with minimal executable size.
 
 ```bash
 conan atlas build demos -s build_type=Debug
