@@ -9,7 +9,7 @@ class Demo(ConanFile):
 
     # Putting all of your build-related dependencies here
     def build_requirements(self):
-        self.tool_requires("cmake/[^4.0.0]")
+        self.tool_requires("cmake/[^4.5.0]")
         self.tool_requires("ninja/[^1.3.0]")
         self.tool_requires("engine3d-cmake-utils/6.0")
 
