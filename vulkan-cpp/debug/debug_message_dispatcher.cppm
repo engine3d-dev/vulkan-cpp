@@ -267,16 +267,6 @@ export namespace vk::ext {
             std::vector<VkDebugUtilsLabelEXT> debug_utils_labels;
             debug_utils_labels.reserve(p_callback_data.queue_labels.size());
 
-            // for (const auto& label : p_callback_data.queue_labels) {
-                // debug_utils_labels.emplace_back(
-                //   VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
-                //   nullptr,
-                //   label.label_name.data(),
-                //   { label.color[0],
-                //     label.color[1],
-                //     label.color[2],
-                //     label.color[3] });
-            // }
             std::transform(p_callback_data.queue_labels.begin(),
             p_callback_data.queue_labels.end(),
             std::back_inserter(debug_utils_labels),
@@ -296,17 +286,6 @@ export namespace vk::ext {
 
             std::vector<VkDebugUtilsLabelEXT> cmd_buffer_labels;
             cmd_buffer_labels.reserve(p_callback_data.cmd_buf_labels.size());
-
-            // for (const auto& cmd_label : p_callback_data.cmd_buf_labels) {
-            //     cmd_buffer_labels.emplace_back(
-            //       VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
-            //       nullptr,
-            //       cmd_label.label_name.c_str(),
-            //       { cmd_label.color[0],
-            //         cmd_label.color[1],
-            //         cmd_label.color[2],
-            //         cmd_label.color[3] });
-            // }
 
             std::transform(p_callback_data.cmd_buf_labels.begin(),
             p_callback_data.cmd_buf_labels.end(),
