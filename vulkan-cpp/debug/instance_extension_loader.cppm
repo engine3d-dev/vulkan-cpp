@@ -13,21 +13,18 @@ export namespace vk::ext {
      * @brief Responsibility for this class is to load in external functions
      * that are not available in the core Vulkan API's.
      *
-     * These are functions that require vkGetInstanceProcAddr to externally invoke
-     * specific extension API's.
+     * These are functions that require vkGetInstanceProcAddr to externally
+     * invoke specific extension API's.
      *
      */
     class instance_extension_loader {
     public:
         instance_extension_loader(const VkInstance& p_instance)
-          : m_instance(p_instance){}
+          : m_instance(p_instance) {}
 
         /**
-         * @brief Sets up Debug Utils Object Name
-         *
-         * This allows to assign a debugging label corresponding to specific
-         * objects.
-         *
+         * @brief Assigns a humean-readable debug name to a Vulkan object
+         * handle.
          *
          * Usage Example:
          *
@@ -63,6 +60,145 @@ export namespace vk::ext {
         }
 
         /**
+         * 
+         * @brief Attaches an arbitrary binary tag to a Vulkan object handle.
+         * 
+         */
+        std::expected<PFN_vkSetDebugUtilsObjectTagEXT, VkResult>
+        set_debug_object_tag() {
+            if (m_instance == nullptr) {
+                return std::unexpected(VK_ERROR_INITIALIZATION_FAILED);
+            }
+
+            return reinterpret_cast<PFN_vkSetDebugUtilsObjectTagEXT>(
+              vkGetInstanceProcAddr(m_instance, "vkSetDebugUtilsObjectTagEXT"));
+        }
+
+        /**
+         * @brief Creates a debug messenger callback for validation/tooling messages.
+        */
+        std::expected<PFN_vkCreateDebugUtilsMessengerEXT, VkResult> create_debug_utils_messenger() {
+            if (m_instance == nullptr) {
+                return std::unexpected(VK_ERROR_INITIALIZATION_FAILED);
+            }
+
+            return reinterpret_cast<PFN_vkCreateDebugUtilsMessengerEXT>(
+              vkGetInstanceProcAddr(m_instance, "vkCreateDebugUtilsMessengerEXT"));
+        }
+
+        /**
+         * 
+         * @brief Destroys a previously created debug messenger.
+         * 
+        */
+        std::expected<PFN_vkDestroyDebugUtilsMessengerEXT, VkResult> destroy_debug_utils_messenger() {
+            if (m_instance == nullptr) {
+                return std::unexpected(VK_ERROR_INITIALIZATION_FAILED);
+            }
+
+            return reinterpret_cast<PFN_vkDestroyDebugUtilsMessengerEXT>(
+              vkGetInstanceProcAddr(m_instance, "vkDestroyDebugUtilsMessengerEXT"));
+        }
+
+        /**
+         * 
+         * @brief Injects a debug message into messengers from the application code.
+         * 
+        */
+        std::expected<PFN_vkSubmitDebugUtilsMessageEXT, VkResult> submit_debug_utils_message() {
+            if (m_instance == nullptr) {
+                return std::unexpected(VK_ERROR_INITIALIZATION_FAILED);
+            }
+
+            return reinterpret_cast<PFN_vkSubmitDebugUtilsMessageEXT>(
+              vkGetInstanceProcAddr(m_instance, "vkSubmitDebugUtilsMessageEXT"));
+        }
+
+        /**
+         * 
+         * @brief Pushes a debug label onto a queue's label stack.
+         * 
+        */
+        std::expected<PFN_vkQueueBeginDebugUtilsLabelEXT, VkResult> queue_begin_debug_utils_label() {
+            if (m_instance == nullptr) {
+                return std::unexpected(VK_ERROR_INITIALIZATION_FAILED);
+            }
+
+            return reinterpret_cast<PFN_vkQueueBeginDebugUtilsLabelEXT>(
+              vkGetInstanceProcAddr(m_instance, "vkQueueBeginDebugUtilsLabelEXT"));
+        }
+
+        /**
+         * 
+         * @brief Pops the most recent debug label from the queue's label stack.
+         * 
+        */
+        std::expected<PFN_vkQueueEndDebugUtilsLabelEXT, VkResult> queue_end_debug_utils_label() {
+            if (m_instance == nullptr) {
+                return std::unexpected(VK_ERROR_INITIALIZATION_FAILED);
+            }
+
+            return reinterpret_cast<PFN_vkQueueEndDebugUtilsLabelEXT>(
+              vkGetInstanceProcAddr(m_instance, "vkQueueEndDebugUtilsLabelEXT"));
+        }
+
+        /**
+         * 
+         * @brief Inserts a single non-scoped label marker into a queue
+         * 
+        */
+        std::expected<PFN_vkQueueInsertDebugUtilsLabelEXT, VkResult> queue_insert_debug_utils_label() {
+            if (m_instance == nullptr) {
+                return std::unexpected(VK_ERROR_INITIALIZATION_FAILED);
+            }
+
+            return reinterpret_cast<PFN_vkQueueInsertDebugUtilsLabelEXT>(
+              vkGetInstanceProcAddr(m_instance, "vkQueueInsertDebugUtilsLabelEXT"));
+        }
+
+        /**
+         * 
+         * @brief Opens a nested debug label region inside a command buffer
+         * 
+        */
+        std::expected<PFN_vkCmdBeginDebugUtilsLabelEXT, VkResult> cmd_begin_debug_utils_label() {
+            if (m_instance == nullptr) {
+                return std::unexpected(VK_ERROR_INITIALIZATION_FAILED);
+            }
+
+            return reinterpret_cast<PFN_vkCmdBeginDebugUtilsLabelEXT>(
+              vkGetInstanceProcAddr(m_instance, "vkCmdBeginDebugUtilsLabelEXT"));
+        }
+
+        /**
+         * 
+         * Closes the current debug label region inside a command buffer.
+         * 
+        */
+        std::expected<PFN_vkCmdEndDebugUtilsLabelEXT, VkResult> cmd_end_debug_utils_label() {
+            if (m_instance == nullptr) {
+                return std::unexpected(VK_ERROR_INITIALIZATION_FAILED);
+            }
+
+            return reinterpret_cast<PFN_vkCmdEndDebugUtilsLabelEXT>(
+              vkGetInstanceProcAddr(m_instance, "vkCmdEndDebugUtilsLabelEXT"));
+        }
+
+        /**
+         * 
+         * @brief Inserts a single non-scoped label marker into a command buffer.
+         * 
+        */
+        std::expected<PFN_vkCmdInsertDebugUtilsLabelEXT, VkResult> cmd_insert_debug_utils_label() {
+            if (m_instance == nullptr) {
+                return std::unexpected(VK_ERROR_INITIALIZATION_FAILED);
+            }
+
+            return reinterpret_cast<PFN_vkCmdInsertDebugUtilsLabelEXT>(
+              vkGetInstanceProcAddr(m_instance, "vkCmdInsertDebugUtilsLabelEXT"));
+        }
+
+        /**
          * @brief Sets up a specific function using vkGetInstanceProcAddress
          *
          *
@@ -79,10 +215,10 @@ export namespace vk::ext {
          * ```
          *
          */
-        template<typename VkType, const char* ULabel>
+        template<typename VkType, const char* PFNLabel>
         VkType set_extension_type() {
             return reinterpret_cast<VkType>(
-              vkGetInstanceProcAddr(m_instance, ULabel));
+              vkGetInstanceProcAddr(m_instance, PFNLabel));
         }
 
     private:
