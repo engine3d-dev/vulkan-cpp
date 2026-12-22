@@ -4,7 +4,7 @@ module;
 #include <cstdint>
 #include <expected>
 
-export module vk:debug_extension_loader;
+export module vk:instance_extension_loader;
 
 export namespace vk::ext {
 
@@ -13,13 +13,13 @@ export namespace vk::ext {
      * @brief Responsibility for this class is to load in external functions
      * that are not available in the core Vulkan API's.
      *
-     * These are functions that require vkGetProcAddress to externally invoke
+     * These are functions that require vkGetInstanceProcAddr to externally invoke
      * specific extension API's.
      *
      */
-    class debug_extension_loader {
+    class instance_extension_loader {
     public:
-        debug_extension_loader(const VkInstance& p_instance)
+        instance_extension_loader(const VkInstance& p_instance)
           : m_instance(p_instance){}
 
         /**

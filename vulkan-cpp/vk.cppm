@@ -2,8 +2,8 @@ export module vk;
 
 export import :types;
 export import :instance;
-export import :debug_extension_loader;
-export import :debug_message;
+export import :instance_extension_loader;
+export import :debug_message_dispatcher;
 export import :physical_device;
 export import :feature_extensions;
 export import :device;
