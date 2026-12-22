@@ -1793,6 +1793,92 @@ export namespace vk {
                                                                    // VK_DESCRIPTOR_BINDING_VARIABLE_DESCRIPTOR_COUNT_BIT
         };
 
+        enum class object_type : uint64_t {
+            unknown = VK_OBJECT_TYPE_UNKNOWN,
+            instance = VK_OBJECT_TYPE_INSTANCE,
+            physical_device = VK_OBJECT_TYPE_PHYSICAL_DEVICE,
+            device = VK_OBJECT_TYPE_DEVICE,
+            queue = VK_OBJECT_TYPE_QUEUE,
+            semaphore = VK_OBJECT_TYPE_SEMAPHORE,
+            command_buffer = VK_OBJECT_TYPE_COMMAND_BUFFER,
+            fence = VK_OBJECT_TYPE_FENCE,
+            device_memory = VK_OBJECT_TYPE_DEVICE_MEMORY,
+            buffer = VK_OBJECT_TYPE_BUFFER,
+            image = VK_OBJECT_TYPE_IMAGE,
+            event = VK_OBJECT_TYPE_EVENT,
+            query_pool = VK_OBJECT_TYPE_QUERY_POOL,
+            buffer_view = VK_OBJECT_TYPE_BUFFER_VIEW,
+            image_view = VK_OBJECT_TYPE_IMAGE_VIEW,
+            shader_module = VK_OBJECT_TYPE_SHADER_MODULE,
+            pipeline_cache = VK_OBJECT_TYPE_PIPELINE_CACHE,
+            pipeline_layout = VK_OBJECT_TYPE_PIPELINE_LAYOUT,
+            render_pass = VK_OBJECT_TYPE_RENDER_PASS,
+            pipeline = VK_OBJECT_TYPE_PIPELINE,
+            descriptor_set_layout = VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT,
+            sampler = VK_OBJECT_TYPE_SAMPLER,
+            descriptor_pool = VK_OBJECT_TYPE_DESCRIPTOR_POOL,
+            descriptor_set = VK_OBJECT_TYPE_DESCRIPTOR_SET,
+            framebuffer = VK_OBJECT_TYPE_FRAMEBUFFER,
+            command_pool = VK_OBJECT_TYPE_COMMAND_POOL,
+            descriptor_update_template =
+              VK_OBJECT_TYPE_DESCRIPTOR_UPDATE_TEMPLATE,
+            sampler_ycbcr_conversion = VK_OBJECT_TYPE_SAMPLER_YCBCR_CONVERSION,
+            private_data_slot = VK_OBJECT_TYPE_PRIVATE_DATA_SLOT,
+            surface_khr = VK_OBJECT_TYPE_SURFACE_KHR,
+            swapchain_khr = VK_OBJECT_TYPE_SWAPCHAIN_KHR,
+            display_khr = VK_OBJECT_TYPE_DISPLAY_KHR,
+            display_mode_khr = VK_OBJECT_TYPE_DISPLAY_MODE_KHR,
+            debug_report_callback_ext =
+              VK_OBJECT_TYPE_DEBUG_REPORT_CALLBACK_EXT,
+            video_session_khr = VK_OBJECT_TYPE_VIDEO_SESSION_KHR,
+            video_session_parameters_khr =
+              VK_OBJECT_TYPE_VIDEO_SESSION_PARAMETERS_KHR,
+            cu_module_nvx = VK_OBJECT_TYPE_CU_MODULE_NVX,
+            cu_function_nvx = VK_OBJECT_TYPE_CU_FUNCTION_NVX,
+            debug_utils_messenger_ext =
+              VK_OBJECT_TYPE_DEBUG_UTILS_MESSENGER_EXT,
+            gpa_session_amd = VK_OBJECT_TYPE_GPA_SESSION_AMD,
+            acceleration_structure_khr =
+              VK_OBJECT_TYPE_ACCELERATION_STRUCTURE_KHR,
+            validation_cache_ext = VK_OBJECT_TYPE_VALIDATION_CACHE_EXT,
+            acceleration_structure_nv =
+              VK_OBJECT_TYPE_ACCELERATION_STRUCTURE_NV,
+            performance_configuration_intel =
+              VK_OBJECT_TYPE_PERFORMANCE_CONFIGURATION_INTEL,
+            deferred_operation_khr = VK_OBJECT_TYPE_DEFERRED_OPERATION_KHR,
+            indirect_commands_layout_nv =
+              VK_OBJECT_TYPE_INDIRECT_COMMANDS_LAYOUT_NV,
+#ifdef VK_ENABLE_BETA_EXTENSIONS
+            cuda_module_nv = VK_OBJECT_TYPE_CUDA_MODULE_NV,
+#endif
+#ifdef VK_ENABLE_BETA_EXTENSIONS
+            cuda_function_nv = VK_OBJECT_TYPE_CUDA_FUNCTION_NV,
+#endif
+            buffer_collection_fuchsia =
+              VK_OBJECT_TYPE_BUFFER_COLLECTION_FUCHSIA,
+            micromap_ext = VK_OBJECT_TYPE_MICROMAP_EXT,
+            tensor_arm = VK_OBJECT_TYPE_TENSOR_ARM,
+            tensor_view_arm = VK_OBJECT_TYPE_TENSOR_VIEW_ARM,
+            optical_flow_session_nv = VK_OBJECT_TYPE_OPTICAL_FLOW_SESSION_NV,
+            shader_ext = VK_OBJECT_TYPE_SHADER_EXT,
+            pipeline_binary_khr = VK_OBJECT_TYPE_PIPELINE_BINARY_KHR,
+            data_graph_pipeline_session_arm =
+              VK_OBJECT_TYPE_DATA_GRAPH_PIPELINE_SESSION_ARM,
+            external_compute_queue_nv =
+              VK_OBJECT_TYPE_EXTERNAL_COMPUTE_QUEUE_NV,
+            indirect_commands_layout_ext =
+              VK_OBJECT_TYPE_INDIRECT_COMMANDS_LAYOUT_EXT,
+            indirect_execution_set_ext =
+              VK_OBJECT_TYPE_INDIRECT_EXECUTION_SET_EXT,
+            shader_instrumentation_arm =
+              VK_OBJECT_TYPE_SHADER_INSTRUMENTATION_ARM,
+            descriptor_update_template_khr =
+              VK_OBJECT_TYPE_DESCRIPTOR_UPDATE_TEMPLATE_KHR,
+            sampler_ycbcr_conversion_khr =
+              VK_OBJECT_TYPE_SAMPLER_YCBCR_CONVERSION_KHR,
+            private_data_slot_ext = VK_OBJECT_TYPE_PRIVATE_DATA_SLOT_EXT,
+        };
+
         //! @brief high-level specification for a shader source
         struct shader_source {
             std::string filename;

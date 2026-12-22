@@ -2,6 +2,7 @@ export module vk;
 
 export import :types;
 export import :instance;
+export import :debug_extension_loader;
 export import :physical_device;
 export import :feature_extensions;
 export import :device;
