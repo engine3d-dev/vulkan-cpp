@@ -254,6 +254,40 @@ export namespace vk::ext {
               m_instance, p_messenger, p_allocator);
         }
 
+        /**
+         *
+         * @brief Submits an application-level diagnostic message through
+         * Vulkan's debug messenger pipeline.
+         *
+         * Keeps custom warnings, assertinos, and engine events on the same
+         * filtering and log path as validation layers, with queue,
+         * command-buffer, and object context to shoiw where it occurred. No-ops
+         * if the extension is not loaded.
+         * 
+         * @param p_severity is the severe filter level for this message
+         * @param p_message_type is the category mask (general, validation, performance).
+         * @param p_callback_data stores message, ID, and related labels or objects.
+         *
+         *
+         * Usage Example:
+         *
+         * ```C++
+         *
+         * ext::debug_mesage_dispatcher dispatcher = ...;
+         *
+         *
+         * debug_messenger_callback_data callback_data = {
+         *    .message_name = "APP_CUSTOM_EVENT",
+         *    .message_id = 2098,
+         *    .message = "Some Vulkan message from callback data!",
+         * };
+         *
+         * dispatcher.submit_debug_message(message::warning, debug::general,
+         * callback_data);
+         *
+         * ```
+         *
+         */
         void submit_debug_message(
           vk::message p_severity,
           vk::debug p_message_type,
@@ -268,41 +302,41 @@ export namespace vk::ext {
             debug_utils_labels.reserve(p_callback_data.queue_labels.size());
 
             std::transform(p_callback_data.queue_labels.begin(),
-            p_callback_data.queue_labels.end(),
-            std::back_inserter(debug_utils_labels),
-            [](const auto& cmd_label) {
-                // Assigning Parameters
-                return VkDebugUtilsLabelEXT{
-                    .sType =
-                        VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
-                    .pNext = nullptr,
-                    .pLabelName = cmd_label.label_name.c_str(),
-                    .color = { cmd_label.color[0],
-                                cmd_label.color[1],
-                                cmd_label.color[2],
-                                cmd_label.color[3] },
-                };
-            });
+                           p_callback_data.queue_labels.end(),
+                           std::back_inserter(debug_utils_labels),
+                           [](const auto& cmd_label) {
+                               // Assigning Parameters
+                               return VkDebugUtilsLabelEXT{
+                                   .sType =
+                                     VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
+                                   .pNext = nullptr,
+                                   .pLabelName = cmd_label.label_name.c_str(),
+                                   .color = { cmd_label.color[0],
+                                              cmd_label.color[1],
+                                              cmd_label.color[2],
+                                              cmd_label.color[3] },
+                               };
+                           });
 
             std::vector<VkDebugUtilsLabelEXT> cmd_buffer_labels;
             cmd_buffer_labels.reserve(p_callback_data.cmd_buf_labels.size());
 
             std::transform(p_callback_data.cmd_buf_labels.begin(),
-            p_callback_data.cmd_buf_labels.end(),
-            std::back_inserter(cmd_buffer_labels),
-            [](const auto& cmd_label) {
-                // Assigning Parameters
-                return VkDebugUtilsLabelEXT{
-                    .sType =
-                        VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
-                    .pNext = nullptr,
-                    .pLabelName = cmd_label.label_name.c_str(),
-                    .color = { cmd_label.color[0],
-                                cmd_label.color[1],
-                                cmd_label.color[2],
-                                cmd_label.color[3] },
-                };
-            });
+                           p_callback_data.cmd_buf_labels.end(),
+                           std::back_inserter(cmd_buffer_labels),
+                           [](const auto& cmd_label) {
+                               // Assigning Parameters
+                               return VkDebugUtilsLabelEXT{
+                                   .sType =
+                                     VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
+                                   .pNext = nullptr,
+                                   .pLabelName = cmd_label.label_name.c_str(),
+                                   .color = { cmd_label.color[0],
+                                              cmd_label.color[1],
+                                              cmd_label.color[2],
+                                              cmd_label.color[3] },
+                               };
+                           });
 
             std::vector<VkDebugUtilsObjectNameInfoEXT> objects;
             objects.reserve(p_callback_data.objects.size());
