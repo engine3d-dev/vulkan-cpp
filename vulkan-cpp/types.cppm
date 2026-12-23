@@ -476,7 +476,7 @@ export namespace vk {
             cu_function_nvx = VK_OBJECT_TYPE_CU_FUNCTION_NVX,
             debug_utils_messenger_ext =
               VK_OBJECT_TYPE_DEBUG_UTILS_MESSENGER_EXT,
-            gpa_session_amd = VK_OBJECT_TYPE_GPA_SESSION_AMD,
+            // gpa_session_amd = VK_OBJECT_TYPE_GPA_SESSION_AMD,
             acceleration_structure_khr =
               VK_OBJECT_TYPE_ACCELERATION_STRUCTURE_KHR,
             validation_cache_ext = VK_OBJECT_TYPE_VALIDATION_CACHE_EXT,
@@ -496,21 +496,21 @@ export namespace vk {
             buffer_collection_fuchsia =
               VK_OBJECT_TYPE_BUFFER_COLLECTION_FUCHSIA,
             micromap_ext = VK_OBJECT_TYPE_MICROMAP_EXT,
-            tensor_arm = VK_OBJECT_TYPE_TENSOR_ARM,
-            tensor_view_arm = VK_OBJECT_TYPE_TENSOR_VIEW_ARM,
+            // tensor_arm = VK_OBJECT_TYPE_TENSOR_ARM,
+            // tensor_view_arm = VK_OBJECT_TYPE_TENSOR_VIEW_ARM,
             optical_flow_session_nv = VK_OBJECT_TYPE_OPTICAL_FLOW_SESSION_NV,
             shader_ext = VK_OBJECT_TYPE_SHADER_EXT,
             pipeline_binary_khr = VK_OBJECT_TYPE_PIPELINE_BINARY_KHR,
-            data_graph_pipeline_session_arm =
-              VK_OBJECT_TYPE_DATA_GRAPH_PIPELINE_SESSION_ARM,
-            external_compute_queue_nv =
-              VK_OBJECT_TYPE_EXTERNAL_COMPUTE_QUEUE_NV,
+            // data_graph_pipeline_session_arm =
+            //   VK_OBJECT_TYPE_DATA_GRAPH_PIPELINE_SESSION_ARM,
+            // external_compute_queue_nv =
+            //   VK_OBJECT_TYPE_EXTERNAL_COMPUTE_QUEUE_NV,
             indirect_commands_layout_ext =
               VK_OBJECT_TYPE_INDIRECT_COMMANDS_LAYOUT_EXT,
             indirect_execution_set_ext =
               VK_OBJECT_TYPE_INDIRECT_EXECUTION_SET_EXT,
-            shader_instrumentation_arm =
-              VK_OBJECT_TYPE_SHADER_INSTRUMENTATION_ARM,
+            // shader_instrumentation_arm =
+            //   VK_OBJECT_TYPE_SHADER_INSTRUMENTATION_ARM,
             descriptor_update_template_khr =
               VK_OBJECT_TYPE_DESCRIPTOR_UPDATE_TEMPLATE_KHR,
             sampler_ycbcr_conversion_khr =
