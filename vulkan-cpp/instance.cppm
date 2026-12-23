@@ -23,7 +23,7 @@ export namespace vk {
          */
         class instance {
         public:
-            instance() = delete ("Disallow constructing empty vk::instance");
+            instance() = delete;
 
             /**
              * @param p_config sets the application information that vulkan has
