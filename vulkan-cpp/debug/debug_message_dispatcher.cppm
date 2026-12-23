@@ -442,6 +442,42 @@ export namespace vk::ext {
             vkQueueEndDebugUtilsLabelEXT(p_queue);
         }
 
+        /**
+         *
+         * @brief Inserts a debug marker onto a Vulkan queue's timeline.
+         *
+         * Marks specific moments between queue submission without pushing or
+         * popping a region on the queue label stack, helping correlate events
+         * in profilers and logs.
+         *
+         * No operation is performed if this extension has not been loaded.
+         *
+         * @param p_queue is the queue receiving the marker.
+         * @param p_label is to specify the text and RGBA color for the marker.
+         *
+         */
+        void queue_insert_debug_label(const VkQueue& p_queue,
+                                      const debug_label& p_label) {
+            auto exp = m_loader->queue_insert_debug_utils_label();
+
+            if (!exp.has_value()) {
+                return;
+            }
+
+            auto vkQueueInsertDebugUtilsLabelEXT = exp.value();
+
+            VkDebugUtilsLabelEXT debug_label = {
+                .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
+                .pNext = nullptr,
+                .pLabelName = p_label.label_name.c_str(),
+                .color = { p_label.color[0],
+                           p_label.color[1],
+                           p_label.color[2],
+                           p_label.color[3] },
+            };
+            return vkQueueInsertDebugUtilsLabelEXT(p_queue, &debug_label);
+        }
+
     private:
         VkInstance m_instance = nullptr;
         VkDevice m_device = nullptr;
