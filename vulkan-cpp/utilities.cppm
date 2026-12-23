@@ -42,7 +42,9 @@ export namespace vk {
          *
          */
         template<typename T, typename F, typename... Ts>
-        std::expected<std::vector<T>, VkResult> query(F&& f, T init, Ts&&... ts) {
+        std::expected<std::vector<T>, VkResult> query(F&& f,
+                                                      T init,
+                                                      Ts&&... ts) {
             uint32_t count = 32;
             uint32_t max_iterations = 5;
             uint32_t iteration_count = 0;
@@ -58,9 +60,6 @@ export namespace vk {
             }
 
             if (err) {
-                // throw std::runtime_error(
-                //   std::format("Failed to query metadata with VkResult: {}",
-                //               static_cast<int>(err)));
                 return std::unexpected(err);
             }
 
