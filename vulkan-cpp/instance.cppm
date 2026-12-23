@@ -4,6 +4,7 @@ module;
 #include <vector>
 #include <vulkan/vulkan.h>
 #include <expected>
+#include <print>
 
 export module vk:instance;
 
@@ -22,7 +23,7 @@ export namespace vk {
          */
         class instance {
         public:
-            instance() = delete("Disallow constructing empty vk::instance");
+            instance() = delete ("Disallow constructing empty vk::instance");
 
             /**
              * @param p_config sets the application information that vulkan has
@@ -98,15 +99,13 @@ export namespace vk {
 
             //! @return Requesting available validation layers
             std::span<const layer_properties> validation() {
-                uint32_t layer_count = 0;
-                std::vector<VkLayerProperties> layer_properties;
-                vkEnumerateInstanceLayerProperties(&layer_count, nullptr);
+                std::expected<std::vector<VkLayerProperties>, VkResult> exp =
+                  query<VkLayerProperties>(vkEnumerateInstanceLayerProperties,
+                                           VkLayerProperties{});
 
-                layer_properties.reserve(layer_count);
-                vkEnumerateInstanceLayerProperties(&layer_count,
-                                                   layer_properties.data());
+                std::vector<VkLayerProperties> properties = exp.value();
 
-                for (const VkLayerProperties property : layer_properties) {
+                for (const auto& property : properties) {
                     m_layer_properties.emplace_back(
                       property.layerName,
                       property.specVersion,
@@ -137,33 +136,28 @@ export namespace vk {
              */
             std::expected<physical_device, VkResult> enumerate_physical_device(
               physical_gpu p_device_type) {
-                uint32_t device_count = 0;
-                VkResult res = vkEnumeratePhysicalDevices(
-                  m_instance, &device_count, nullptr);
+                VkResult result;
+                std::expected<std::vector<VkPhysicalDevice>, VkResult> exp =
+                  query<VkPhysicalDevice>(
+                    vkEnumeratePhysicalDevices, nullptr, m_instance);
 
-                if (res != VK_SUCCESS) {
-                    return std::unexpected(res);
+                if (!exp.has_value()) {
+                    result = exp.error();
+                    return std::unexpected(result);
                 }
 
-                std::vector<VkPhysicalDevice> physical_devices(device_count);
-                res = vkEnumeratePhysicalDevices(
-                  m_instance, &device_count, physical_devices.data());
-
-                if (res != VK_SUCCESS) {
-                    return std::unexpected(res);
-                }
-
+                std::vector<VkPhysicalDevice> physical_devices = exp.value();
                 for (const auto& device : physical_devices) {
-                    VkPhysicalDeviceProperties device_properties;
-                    vkGetPhysicalDeviceProperties(device, &device_properties);
+                    VkPhysicalDeviceProperties properties;
+                    vkGetPhysicalDeviceProperties(device, &properties);
 
-                    if (device_properties.deviceType ==
+                    if (properties.deviceType ==
                         static_cast<VkPhysicalDeviceType>(p_device_type)) {
                         return physical_device(device);
                     }
                 }
 
-                return std::unexpected(res);
+                return std::unexpected(result);
             }
 
             operator VkInstance() { return m_instance; }

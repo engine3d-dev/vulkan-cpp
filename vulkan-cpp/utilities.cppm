@@ -4,8 +4,8 @@ module;
 #include <filesystem>
 #include <print>
 #include <span>
-#include <source_location>
 #include <vector>
+#include <expected>
 
 export module vk:utilities;
 
@@ -20,6 +20,51 @@ export namespace vk {
                              p_name,
                              static_cast<int>(p_result));
             }
+        }
+
+        /**
+         * @brief Queries and populates an array using the two-call pattern.
+         *
+         * Used to avoid manual two-call function boilerplate
+         *
+         * @tparam T Element type of `results`
+         * @tparam F Callable returning `VkResult`.
+         * @tparam Ts Prefxi arguments passed before `&count` and
+         * `results.data()`.
+         *
+         * @param f Vulkan function
+         * @param init Fills values passed to `results.resize(count, init)`.
+         * @param ts Prefix arguments forwarded to `f` (like VkInstance)
+         *
+         * @return Elements written by f.
+         * @throws std::runtime_error If `err` is non-zero once exited from the
+         * loop.
+         *
+         */
+        template<typename T, typename F, typename... Ts>
+        std::expected<std::vector<T>, VkResult> query(F&& f, T init, Ts&&... ts) {
+            uint32_t count = 32;
+            uint32_t max_iterations = 5;
+            uint32_t iteration_count = 0;
+            std::vector<T> results;
+            VkResult err = VK_INCOMPLETE;
+
+            while (err == VK_INCOMPLETE and iteration_count < max_iterations) {
+                count *= 2;
+                results.resize(count, init);
+                err = f(ts..., &count, results.data());
+                results.resize(count);
+                iteration_count++;
+            }
+
+            if (err) {
+                // throw std::runtime_error(
+                //   std::format("Failed to query metadata with VkResult: {}",
+                //               static_cast<int>(err)));
+                return std::unexpected(err);
+            }
+
+            return results;
         }
 
         VkSemaphore create_semaphore(const VkDevice& p_device) {
@@ -145,6 +190,25 @@ export namespace vk {
             using T = std::underlying_type_t<shader_stage>;
             return static_cast<shader_stage>(static_cast<T>(p_lhs) |
                                              static_cast<T>(p_rhs));
+        }
+
+        inline v2::pipeline_stage_flags operator|(
+          v2::pipeline_stage_flags p_lhs,
+          v2::pipeline_stage_flags p_rhs) {
+            // Lets us truncate the underlying type of the enum (class) to allow
+            // it to be bitwise OR'd
+            using T = std::underlying_type_t<v2::pipeline_stage_flags>;
+            return static_cast<v2::pipeline_stage_flags>(static_cast<T>(p_lhs) |
+                                                         static_cast<T>(p_rhs));
+        }
+
+        inline v2::access_flags operator|(v2::access_flags p_lhs,
+                                          v2::access_flags p_rhs) {
+            // Lets us truncate the underlying type of the enum (class) to allow
+            // it to be bitwise OR'd
+            using T = std::underlying_type_t<v2::access_flags>;
+            return static_cast<v2::access_flags>(static_cast<T>(p_lhs) |
+                                                 static_cast<T>(p_rhs));
         }
 
     }; // end of version namespace
