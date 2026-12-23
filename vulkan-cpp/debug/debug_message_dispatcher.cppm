@@ -395,7 +395,7 @@ export namespace vk::ext {
          * specific region
          *
          */
-        void query_begin_debug_label(const VkQueue& p_queue,
+        void queue_begin_debug_label(const VkQueue& p_queue,
                                      const debug_label& p_label) {
             auto exp = m_loader->queue_begin_debug_utils_label();
 
@@ -430,7 +430,7 @@ export namespace vk::ext {
          * closed.
          *
          */
-        void query_end_debug_label(const VkQueue& p_queue) {
+        void queue_end_debug_label(const VkQueue& p_queue) {
             auto exp = m_loader->queue_end_debug_utils_label();
 
             if (!exp.has_value()) {
