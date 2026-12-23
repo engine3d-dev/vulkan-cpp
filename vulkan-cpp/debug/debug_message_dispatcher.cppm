@@ -478,6 +478,99 @@ export namespace vk::ext {
             return vkQueueInsertDebugUtilsLabelEXT(p_queue, &debug_label);
         }
 
+        /**
+         *
+         * @brief Starts the debug region while recording a command buffer
+         *
+         * Groups subsequeny draw, dispatch, or transfer commands under a single
+         * label so validation or GPU profilers logs show which pass recorded
+         * them.
+         *
+         * @param p_command is the command buffer receiving this debug label.
+         * @param p_label is what stores the label name and color-coded
+         * associated with that label.
+         *
+         */
+        void cmd_begin_debug_label(const VkCommandBuffer& p_command,
+                                   const debug_label& p_label) {
+            auto exp = m_loader->cmd_begin_debug_utils_label();
+
+            if (!exp.has_value()) {
+                return;
+            }
+
+            auto vkCmdBeginDebugUtilsLabelEXT = exp.value();
+
+            VkDebugUtilsLabelEXT debug_label = {
+                .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
+                .pNext = nullptr,
+                .pLabelName = p_label.label_name.c_str(),
+                .color = { p_label.color[0],
+                           p_label.color[1],
+                           p_label.color[2],
+                           p_label.color[3] },
+            };
+            vkCmdBeginDebugUtilsLabelEXT(p_command, &debug_label);
+        }
+
+        /**
+         *
+         * @brief Ends the most recently started debug region in a command
+         * buffer.
+         *
+         * Pops the command buffer label stack to preserve an earlier
+         * `cmd_begin_debug_label` call, keeping nesting valid for validation
+         * layers and frame captures.
+         *
+         * @param p_command is the command buffer whose active label region is
+         * being closed.
+         *
+         */
+        void cmd_end_debug_label(const VkCommandBuffer& p_command) {
+            auto exp = m_loader->cmd_end_debug_utils_label();
+
+            if (!exp.has_value()) {
+                return;
+            }
+
+            auto vkCmdEndDebugUtilsLabelEXT = exp.value();
+
+            vkCmdEndDebugUtilsLabelEXT(p_command);
+        }
+
+        /**
+         *
+         * @brief Inserts a single debug marker into a command buffer.
+         *
+         * Marks a specific moment inside a recording before a barrier or
+         * dispatch without popping a region on the label stack.
+         *
+         * @param p_command is the command buffer receiving this debug label.
+         * @param p_label is what stores the label name and color-coded
+         * associated with that label.
+         */
+        void cmd_insert_debug_label(const VkCommandBuffer& p_command,
+                                    const debug_label& p_label) {
+            auto exp = m_loader->cmd_insert_debug_utils_label();
+
+            if (!exp.has_value()) {
+                return;
+            }
+
+            VkDebugUtilsLabelEXT debug_label = {
+                .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
+                .pNext = nullptr,
+                .pLabelName = p_label.label_name.c_str(),
+                .color = { p_label.color[0],
+                           p_label.color[1],
+                           p_label.color[2],
+                           p_label.color[3] },
+            };
+
+            auto vkCmdInsertDebugUtilsLabelEXT = exp.value();
+            vkCmdInsertDebugUtilsLabelEXT(p_command, &debug_label);
+        }
+
     private:
         VkInstance m_instance = nullptr;
         VkDevice m_device = nullptr;
