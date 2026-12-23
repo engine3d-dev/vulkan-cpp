@@ -22,8 +22,7 @@ export namespace vk {
          */
         class instance {
         public:
-            // instance() = delete("Disallow constructing empty vk::instance");
-            instance() = default;
+            instance() = delete("Disallow constructing empty vk::instance");
 
             /**
              * @param p_config sets the application information that vulkan has
@@ -60,8 +59,6 @@ export namespace vk {
                   VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
 #endif
 
-                // Only execute this if we are in the debug build
-#if !defined(NDEBUG) || defined(_DEBUG) || defined(DEBUG)
                 // Setting up validation layers
                 instance_ci.enabledLayerCount =
                   static_cast<uint32_t>(p_config.validations.size());
@@ -82,8 +79,6 @@ export namespace vk {
                 // callback To ensure that we are not using an invalid debug
                 // callback
                 if (p_debug_message_utils.callback != nullptr) {
-                    // instance_ci.pNext =
-                    // (VkDebugUtilsMessengerCreateInfoEXT*)&debug_create_info;
                     instance_ci.pNext =
                       reinterpret_cast<VkDebugUtilsMessengerCreateInfoEXT*>(
                         &debug_create_info);
@@ -91,24 +86,9 @@ export namespace vk {
                 else {
                     instance_ci.pNext = nullptr;
                 }
-#else
-                instance_ci.enabledLayerCount = 0;
-                instance_ci.ppEnabledLayerNames = nullptr;
-                instance_ci.pNext = nullptr;
-#endif
+
                 vk_check(vkCreateInstance(&instance_ci, nullptr, &m_instance),
                          "vkCreateInstance");
-
-// Set the debug utility function pointer if we are in the debug build.
-#if !defined(NDEBUG) || defined(_DEBUG) || defined(DEBUG)
-                // This needs to be created after the VkInstance is or else it
-                // wont be applied the debug information during validation layer
-                // error message execution
-                m_vk_set_debug_utils_object_name_ext =
-                  reinterpret_cast<PFN_vkSetDebugUtilsObjectNameEXT>(
-                    vkGetInstanceProcAddr(m_instance,
-                                          "vkSetDebugUtilsObjectNameEXT"));
-#endif
             }
 
             ~instance() = default;
@@ -122,7 +102,7 @@ export namespace vk {
                 std::vector<VkLayerProperties> layer_properties;
                 vkEnumerateInstanceLayerProperties(&layer_count, nullptr);
 
-                layer_properties.resize(layer_count);
+                layer_properties.reserve(layer_count);
                 vkEnumerateInstanceLayerProperties(&layer_count,
                                                    layer_properties.data());
 
@@ -186,24 +166,6 @@ export namespace vk {
                 return std::unexpected(res);
             }
 
-            /**
-             * @brief returns function pointer to allow for setting debug object
-             * name
-             *
-             *
-             * This allows for utilizing vkSetDebugUtilsObjectNameEXT during
-             * debug builds
-             *
-             * This allows for setting up object names that is useful to the
-             * programmer when a validation layer error message occurs
-             * unexpectedly
-             *
-             */
-            [[nodiscard]] PFN_vkSetDebugUtilsObjectNameEXT
-            get_debug_object_name() const {
-                return m_vk_set_debug_utils_object_name_ext;
-            }
-
             operator VkInstance() { return m_instance; }
 
             operator VkInstance() const { return m_instance; }
@@ -218,9 +180,6 @@ export namespace vk {
         private:
             VkInstance m_instance = nullptr;
             std::vector<layer_properties> m_layer_properties{};
-            // This needs to be set or else it becomes nullptr
-            PFN_vkSetDebugUtilsObjectNameEXT
-              m_vk_set_debug_utils_object_name_ext;
         };
     };
 };
