@@ -378,6 +378,70 @@ export namespace vk::ext {
               &callback_data);
         }
 
+        /**
+         *
+         * @brief Starts a named label, color-coded debug region on a Vulkan
+         * queue submission timeline.
+         *
+         * Group of subsequent queue submission (such as `vkQueueSubmit`) under
+         * one label so GPU profilers and validation logs show which stage ran,
+         * while safetly no-oping if the extension was not loaded.
+         *
+         * Must be paired with `query_end_debug_label` on the same queue.
+         *
+         * @param p_queue is the queue whose label stack receives the new
+         * region.
+         * @param p_label is the human-readable text aand RGBA color for that
+         * specific region
+         *
+         */
+        void query_begin_debug_label(const VkQueue& p_queue,
+                                     const debug_label& p_label) {
+            auto exp = m_loader->queue_begin_debug_utils_label();
+
+            if (!exp.has_value()) {
+                return;
+            }
+
+            auto vkQueueBeginDebugUtilsLabelEXT = exp.value();
+
+            VkDebugUtilsLabelEXT debug_label = {
+                .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
+                .pNext = nullptr,
+                .pLabelName = p_label.label_name.c_str(),
+                .color = { p_label.color[0],
+                           p_label.color[1],
+                           p_label.color[2],
+                           p_label.color[3] },
+            };
+
+            vkQueueBeginDebugUtilsLabelEXT(p_queue, &debug_label);
+        }
+
+        /**
+         *
+         * @brief Ends the most recently started debug region on a Vulkan queue.
+         *
+         * Pops the queue's label stack to balance earlier
+         * `queue_begin_debug_label` call, preserving the stack for validation
+         * layers and tooling; no operation is extension not loaded.
+         *
+         * @param p_queue is the queue whose active label region is being
+         * closed.
+         *
+         */
+        void query_end_debug_label(const VkQueue& p_queue) {
+            auto exp = m_loader->queue_end_debug_utils_label();
+
+            if (!exp.has_value()) {
+                return;
+            }
+
+            auto vkQueueEndDebugUtilsLabelEXT = exp.value();
+
+            vkQueueEndDebugUtilsLabelEXT(p_queue);
+        }
+
     private:
         VkInstance m_instance = nullptr;
         VkDevice m_device = nullptr;
