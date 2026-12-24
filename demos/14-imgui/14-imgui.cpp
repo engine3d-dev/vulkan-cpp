@@ -246,9 +246,7 @@ class stb_image : public vk::image {
 public:
     stb_image() = delete;
 
-    stb_image(std::string_view p_path) {
-        image_load(p_path);
-    }
+    stb_image(std::string_view p_path) { image_load(p_path); }
 
     ~stb_image() = default;
 
