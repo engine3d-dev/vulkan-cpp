@@ -149,7 +149,8 @@ export namespace vk {
                 }
 
                 const bool push_descriptor_enabled =
-                  (static_cast<VkDescriptorSetLayoutCreateFlags>(p_flags) & VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT_KHR);
+                  (static_cast<VkDescriptorSetLayoutCreateFlags>(p_flags) &
+                   VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT_KHR);
 
                 // When the descriptor set is specified to using push descriptor
                 // this means you can just ignore allocating via the
