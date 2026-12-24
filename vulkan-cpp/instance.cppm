@@ -84,9 +84,6 @@ export namespace vk {
                       reinterpret_cast<VkDebugUtilsMessengerCreateInfoEXT*>(
                         &debug_create_info);
                 }
-                else {
-                    instance_ci.pNext = nullptr;
-                }
 
                 vk_check(vkCreateInstance(&instance_ci, nullptr, &m_instance),
                          "vkCreateInstance");
