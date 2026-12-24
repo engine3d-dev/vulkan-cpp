@@ -18,36 +18,34 @@
 
 Before building the demos, make sure to check do the [getting started](https://engine3d-dev.github.io/0.1/getting_started) page beforehand.
 
-## Build the Demos
+## Demos Walkthrough
 
-These demos are built altogether and can meant to represent a clear use of the vulkan-cpp wrapper API's in the format similar to the Vulkan tutorials. Walking you through each step for using any part of the vulkan-cpp API.
+The demos show the usage of the `vulkan-cpp` wrapper APIs, walking step by step through core Vulkan workflows in a tutorial-style progression like the Vulkan tutorial. Each demo focuses on a specific concept and includes its own `README.md` which covers setup and expected behavior.
 
-Each demo contains a README with instructions to walk you through to getting the demo code to work.
+### Build Configurations
 
+| Configuration | Description |
+| :--- | :--- |
+| **Debug** | Enables debug symbols with minimal or no optimization for step-through debugging and validation. |
+| **Release** | Enables full optimizations without debug symbols. |
+| **RelWithDebInfo** | Enables release-level optimizations while retaining debug symbols for profiling. |
+| **MinSizeRel** | Optimizes for the smallest possible binary size. |
 
-**Release**: Build without debug symbols and with optimization.
-
-**Debug**: Build with debug symbols enabled.
-
-**RelWithDebInfo**: Build in release but with debug symbols enabled.
-
-**MinSizeRel**: Build with minimal executable size.
+Build the demo targets with Conan:
 
 ```bash
 conan atlas build demos -s build_type=Debug
 ```
 
-## Running the Demos
+### Running a Demo Executable
 
-The build directory will be located in the demo that you built.
+Binaries for the demos are outputted under `./demos/build/<build_type>/:
 
-Executable path will be as the following:
-
-```bash
+```
 ./demos/build/<build_type>/demo_exe
 ```
 
-If the demo was built in **Debug** and executing demo 6:
+For example, to run demo 6 after compiling in Debug:
 
 ```bash
 ./demos/build/Debug/6-graphics-pipeline
