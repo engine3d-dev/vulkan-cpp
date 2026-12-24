@@ -93,10 +93,13 @@ public:
             .format = texture_format,
             .property = vk::memory_property::device_local_bit,
             .memory_mask = m_physical_device->memory_properties(vk::memory_property::device_local_bit),
-            .aspect = vk::image_aspect_flags::color_bit,
+            .aspect_mask = vk::image_aspect_flags::color_bit,
             .usage = vk::image_usage::transfer_dst_bit | vk::image_usage::sampled_bit,
             .mip_levels = 1,
-            .layer_count = 1,
+            .array_layers = 1,
+            .subresource_range = {
+              .layer_count = 1,
+            },
         };
         m_skybox_image = vk::sample_image(m_device, skybox_image_params);
 

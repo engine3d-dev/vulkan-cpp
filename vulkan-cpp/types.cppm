@@ -1399,12 +1399,18 @@ export namespace vk {
          * @brief This struct is used to specify a range of
          * subresources within an image.
          */
-        struct image_subresource {
-            image_aspect_flags aspect_mask;
+        struct image_subresource_range {
+            image_aspect_flags aspect_mask=image_aspect_flags::color_bit;
             uint32_t base_mip_level = 0;
             uint32_t level_count = 1;
             uint32_t base_array_layer = 0;
             uint32_t layer_count = 1;
+        };
+
+        struct image_subresource {
+            image_aspect_flags aspect_mask=image_aspect_flags::color_bit;
+            uint32_t mip_levels=1;
+            uint32_t array_layers=1;
         };
 
         /**
@@ -1585,7 +1591,7 @@ export namespace vk {
                 image_layout new_layout;
                 uint32_t src_queue_family_index = VK_QUEUE_FAMILY_IGNORED;
                 uint32_t dst_queue_family_index = VK_QUEUE_FAMILY_IGNORED;
-                image_subresource subresource_range{};
+                image_subresource_range subresource_range{};
             };
 
             struct buffer_memory_barrier {
@@ -1989,13 +1995,14 @@ export namespace vk {
             VkFormat format = VK_FORMAT_UNDEFINED;
             memory_property property = memory_property::device_local_bit;
             uint32_t memory_mask = 0;
-            image_aspect_flags aspect = image_aspect_flags::color_bit;
+            image_aspect_flags aspect_mask = image_aspect_flags::color_bit;
             image_usage usage;
             VkImageCreateFlags image_flags = 0;
             VkImageViewType view_type = VK_IMAGE_VIEW_TYPE_2D;
             uint32_t mip_levels = 1;
-            uint32_t layer_count = 1;
             uint32_t array_layers = 1;
+            // used by VkImageView
+            image_subresource_range subresource_range={}; 
             filter_range range{
                 .min = VK_FILTER_LINEAR,
                 .max = VK_FILTER_LINEAR,
@@ -2003,13 +2010,6 @@ export namespace vk {
             uint32_t address_mode_u = sampler_address_mode::repeat;
             uint32_t addrses_mode_v = sampler_address_mode::repeat;
             uint32_t addrses_mode_w = sampler_address_mode::repeat;
-        };
-
-        // TODO: Remove redundant struct and replace with vk::image_params
-        struct texture_params {
-            uint32_t memory_mask = 0;
-            uint32_t mip_levels = 1;
-            uint32_t layer_count = 1;
         };
 
         struct buffer_image_copy {

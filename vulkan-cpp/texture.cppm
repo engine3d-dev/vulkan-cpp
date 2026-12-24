@@ -26,7 +26,8 @@ export namespace vk {
                     std::span<const uint8_t> p_color,
                     uint32_t p_memory_mask,
                     uint32_t p_mip_levels = 1,
-                    uint32_t p_layer_count = 1)
+                    uint32_t p_array_layers = 1,
+                    const image_subresource_range& p_subresource_range = {})
               : m_device(p_device)
               , m_extent(p_extent) {
 
@@ -34,22 +35,67 @@ export namespace vk {
                           p_color,
                           p_memory_mask,
                           p_mip_levels,
-                          p_layer_count);
+                          p_array_layers,
+                          p_subresource_range);
                 m_texture_loaded = true;
             }
 
             texture(const VkDevice& p_device,
                     image* p_image,
-                    const texture_params& p_texture_params)
+                    uint32_t p_memory_mask,
+                    uint32_t p_mip_levels = 1,
+                    uint32_t p_array_layers = 1,
+                    const image_subresource_range& p_subresource_range = {})
               : m_device(p_device) {
-                construct(p_image, p_texture_params);
+                construct(p_image,
+                          p_memory_mask,
+                          p_mip_levels,
+                          p_array_layers,
+                          p_subresource_range);
             }
 
-            void construct(image_extent p_extent,
-                           std::span<const uint8_t> p_data,
-                           uint32_t p_memory_mask,
-                           uint32_t p_mip_levels = 1,
-                           uint32_t p_layer_count = 1) {
+            // struct image_params {
+            //     image_extent extent{};
+            //     VkFormat format = VK_FORMAT_UNDEFINED;
+            //     memory_property property = memory_property::device_local_bit;
+            //     uint32_t memory_mask = 0;
+            //     image_aspect_flags aspect = image_aspect_flags::color_bit;
+            //     image_usage usage;
+            //     VkImageCreateFlags image_flags = 0;
+            //     VkImageViewType view_type = VK_IMAGE_VIEW_TYPE_2D;
+            //     uint32_t mip_levels = 1;
+            //     // used for VkImageView::layerCount
+            //     uint32_t layer_count = 1;
+            //     uint32_t array_layers = 1;
+            //     filter_range range{
+            //         .min = VK_FILTER_LINEAR,
+            //         .max = VK_FILTER_LINEAR,
+            //     };
+            //     uint32_t address_mode_u = sampler_address_mode::repeat;
+            //     uint32_t addrses_mode_v = sampler_address_mode::repeat;
+            //     uint32_t addrses_mode_w = sampler_address_mode::repeat;
+            // };
+            // struct image_subresource_range {
+            //     image_aspect_flags aspect_mask;
+            //     uint32_t base_mip_level = 0;
+            //     uint32_t level_count = 1;
+            //     uint32_t base_array_layer = 0;
+            //     uint32_t layer_count = 1;
+            // };
+
+            // struct image_subresource {
+            //     image_aspect_flags aspect_mask;
+            //     uint32_t mip_level;
+            //     uint32_t array_layer;
+            // };
+
+            void construct(
+              image_extent p_extent,
+              std::span<const uint8_t> p_data,
+              uint32_t p_memory_mask,
+              uint32_t p_mip_levels = 1,
+              uint32_t p_array_layers = 1,
+              const image_subresource_range& p_subresource_range = {}) {
                 m_extent = p_extent;
 
                 const VkFormat texture_format =
@@ -62,7 +108,8 @@ export namespace vk {
                     .usage =
                       image_usage::transfer_dst_bit | image_usage::sampled_bit,
                     .mip_levels = p_mip_levels,
-                    .layer_count = p_layer_count,
+                    .array_layers = p_array_layers,
+                    .subresource_range = p_subresource_range,
                 };
 
                 m_image = sample_image(m_device, img_options);
@@ -135,8 +182,12 @@ export namespace vk {
                 staging.destruct();
             }
 
-            void construct(image* p_image,
-                           const texture_params& p_texture_params) {
+            void construct(
+              image* p_image,
+              uint32_t p_memory_mask,
+              uint32_t p_mip_levels = 1,
+              uint32_t p_array_layers = 1,
+              const image_subresource_range& p_subresource_range = {}) {
                 m_extent = p_image->extent();
 
                 const VkFormat texture_format =
@@ -145,11 +196,12 @@ export namespace vk {
                 image_params img_options = {
                     .extent = p_image->extent(),
                     .format = texture_format,
-                    .memory_mask = p_texture_params.memory_mask,
+                    .memory_mask = p_memory_mask,
                     .usage =
                       image_usage::transfer_dst_bit | image_usage::sampled_bit,
-                    .mip_levels = p_texture_params.mip_levels,
-                    .layer_count = p_texture_params.layer_count,
+                    .mip_levels = p_mip_levels,
+                    .array_layers = p_array_layers,
+                    .subresource_range = p_subresource_range,
                 };
 
                 m_image = sample_image(m_device, img_options);
