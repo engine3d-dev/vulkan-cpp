@@ -20,6 +20,7 @@ build_demos_exe(
     15-dynamic-rendering/15-dynamic-rendering.cpp
     16-descriptor-indexing/16-descriptor-indexing.cpp
     17-buffer-device-address/17-buffer-device-address.cpp
+    advance/debug/debug.cpp
 
     PACKAGES
     vulkan-cpp
