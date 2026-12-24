@@ -1400,7 +1400,7 @@ export namespace vk {
          * subresources within an image.
          */
         struct image_subresource_range {
-            image_aspect_flags aspect_mask=image_aspect_flags::color_bit;
+            image_aspect_flags aspect_mask = image_aspect_flags::color_bit;
             uint32_t base_mip_level = 0;
             uint32_t level_count = 1;
             uint32_t base_array_layer = 0;
@@ -1408,9 +1408,9 @@ export namespace vk {
         };
 
         struct image_subresource {
-            image_aspect_flags aspect_mask=image_aspect_flags::color_bit;
-            uint32_t mip_levels=1;
-            uint32_t array_layers=1;
+            image_aspect_flags aspect_mask = image_aspect_flags::color_bit;
+            uint32_t mip_levels = 1;
+            uint32_t array_layers = 1;
         };
 
         /**
@@ -2002,7 +2002,7 @@ export namespace vk {
             uint32_t mip_levels = 1;
             uint32_t array_layers = 1;
             // used by VkImageView
-            image_subresource_range subresource_range={}; 
+            image_subresource_range subresource_range = {};
             filter_range range{
                 .min = VK_FILTER_LINEAR,
                 .max = VK_FILTER_LINEAR,
