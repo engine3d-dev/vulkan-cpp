@@ -21,6 +21,7 @@ build_demos_exe(
     16-descriptor-indexing/16-descriptor-indexing.cpp
     17-buffer-device-address/17-buffer-device-address.cpp
     advance/debug/debug.cpp
+    advance/push_descriptors/push_descriptors.cpp
 
     PACKAGES
     vulkan-cpp
