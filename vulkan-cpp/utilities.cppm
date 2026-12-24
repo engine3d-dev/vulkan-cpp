@@ -210,5 +210,14 @@ export namespace vk {
                                                  static_cast<T>(p_rhs));
         }
 
+        inline descriptor_layout_flags operator|(descriptor_layout_flags p_lhs,
+                                          descriptor_layout_flags p_rhs) {
+            // Lets us truncate the underlying type of the enum (class) to allow
+            // it to be bitwise OR'd
+            using T = std::underlying_type_t<descriptor_layout_flags>;
+            return static_cast<descriptor_layout_flags>(static_cast<T>(p_lhs) |
+                                                 static_cast<T>(p_rhs));
+        }
+
     }; // end of version namespace
 };

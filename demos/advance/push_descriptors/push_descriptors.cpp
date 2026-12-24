@@ -347,7 +347,7 @@ main() {
 
     vk::application_params config = {
         .name = "vulkan instance",
-        .version = vk::api_version::vk_1_3, // specify to using vulkan 1.3
+        .version = vk::api_version::vk_1_4, // specify to using vulkan 1.3
         .validations =
           validation_layers, // .validation takes in a std::span<const char*>
         .extensions =
@@ -378,13 +378,15 @@ main() {
     std::array<float, 1> priorities = { 0.f };
 
 #if defined(__APPLE__)
-    std::array<const char*, 2> extensions = {
+    std::array<const char*, 3> extensions = {
         VK_KHR_SWAPCHAIN_EXTENSION_NAME,
+        VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME,
         "VK_KHR_portability_subset",
     };
 #else
-    std::array<const char*, 1> extensions = {
+    std::array<const char*, 2> extensions = {
         VK_KHR_SWAPCHAIN_EXTENSION_NAME,
+        VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME,
     };
 #endif
 
@@ -572,9 +574,7 @@ main() {
                 .stage = vk::shader_stage::fragment,
             },
             .descriptor_count = 1,
-            .flags = vk::descriptor_bind_flags::partially_bound_bit |
-                     vk::descriptor_bind_flags::variable_descriptor_count_bit |
-                     vk::descriptor_bind_flags::update_after_bind,
+            .flags = vk::descriptor_bind_flags::partially_bound_bit,
         }
     };
 
@@ -583,13 +583,14 @@ main() {
         .slot = 0,               // indicate specific descriptor slot 0
         .max_sets = image_count, // max descriptors to allocate
         .entries = entries_set1, // descriptor layout entries description
-        .descriptor_counts = std::span<const uint32_t>(&max_descriptor, 1),
+        // .descriptor_counts = std::span<const uint32_t>(&max_descriptor, 1),
+        .descriptor_counts = {},
     };
 
     vk::descriptor_resource set1_resource(
       logical_device,
       set1_layout,
-      vk::descriptor_layout_flags::update_after_bind_pool);
+      vk::descriptor_layout_flags::push_descriptor_khr);
 
     std::array<VkDescriptorSetLayout, 1> layouts = {
         set1_resource.layout(),
@@ -670,8 +671,6 @@ main() {
           .sample_images = samplers,
         }
     };
-
-    set1_resource.update({}, set1_samples);
 
     VkClearValue clear_color = {
         { 0.f, 0.5f, 0.5f, 1.f },
@@ -824,10 +823,10 @@ main() {
         main_graphics_pipeline.push_constant<push_constant_data>(
           current, push, stage, 0);
 
-        const VkDescriptorSet set1 = set1_resource;
-        current.bind_descriptors(main_graphics_pipeline.layout(),
-                                 VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                 std::span<const VkDescriptorSet>(&set1, 1));
+        current.push_descriptor(vk::pipeline_bind_point::graphics,
+                                main_graphics_pipeline.layout(),
+                                0,
+                                set1_samples);
 
         test_model.draw(current);
 

@@ -148,22 +148,31 @@ export namespace vk {
                     };
                 }
 
-                VkDescriptorPoolCreateInfo pool_ci = {
-                    .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
-                    .pNext = nullptr,
-                    .flags = static_cast<VkDescriptorPoolCreateFlags>(
-                      (p_flags ==
-                       descriptor_layout_flags::update_after_bind_pool)
-                        ? VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT
-                        : 0),
-                    .maxSets = p_info.max_sets,
-                    .poolSizeCount = static_cast<uint32_t>(pool_sizes.size()),
-                    .pPoolSizes = pool_sizes.data()
-                };
+                const bool push_descriptor_enabled =
+                  (static_cast<VkDescriptorSetLayoutCreateFlags>(p_flags) & VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT_KHR);
 
-                vk_check(vkCreateDescriptorPool(
-                           m_device, &pool_ci, nullptr, &m_descriptor_pool),
-                         "vkCreateDescriptorPool");
+                // When the descriptor set is specified to using push descriptor
+                // this means you can just ignore allocating via the
+                // VkDescriptorPool completely.
+                if (!push_descriptor_enabled) {
+                    VkDescriptorPoolCreateInfo pool_ci = {
+                        .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
+                        .pNext = nullptr,
+                        .flags = static_cast<VkDescriptorPoolCreateFlags>(
+                          (p_flags ==
+                           descriptor_layout_flags::update_after_bind_pool)
+                            ? VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT
+                            : 0),
+                        .maxSets = p_info.max_sets,
+                        .poolSizeCount =
+                          static_cast<uint32_t>(pool_sizes.size()),
+                        .pPoolSizes = pool_sizes.data()
+                    };
+
+                    vk_check(vkCreateDescriptorPool(
+                               m_device, &pool_ci, nullptr, &m_descriptor_pool),
+                             "vkCreateDescriptorPool");
+                }
 
                 // For Descriptor Indexing
                 // Enable binding flags
@@ -202,29 +211,34 @@ export namespace vk {
                                                      &m_descriptor_layout),
                          "vkCreateDescriptorSetLayout");
 
-                VkDescriptorSetVariableDescriptorCountAllocateInfo
-                  descriptor_variable_cound_info = {
-                      .sType =
-                        VK_STRUCTURE_TYPE_DESCRIPTOR_SET_VARIABLE_DESCRIPTOR_COUNT_ALLOCATE_INFO,
-                      .descriptorSetCount =
-                        static_cast<uint32_t>(p_info.descriptor_counts.size()),
-                      .pDescriptorCounts = p_info.descriptor_counts.data(),
-                  };
+                // When push descriptors we ignore creating VkDescriptorPool
+                // and the operation to allocate the descriptor sets entirely.
+                if (!push_descriptor_enabled) {
+                    VkDescriptorSetVariableDescriptorCountAllocateInfo
+                      descriptor_variable_cound_info = {
+                          .sType =
+                            VK_STRUCTURE_TYPE_DESCRIPTOR_SET_VARIABLE_DESCRIPTOR_COUNT_ALLOCATE_INFO,
+                          .descriptorSetCount = static_cast<uint32_t>(
+                            p_info.descriptor_counts.size()),
+                          .pDescriptorCounts = p_info.descriptor_counts.data(),
+                      };
 
-                VkDescriptorSetAllocateInfo descriptor_set_alloc_info = {
-                    .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
-                    .pNext = (p_info.descriptor_counts.size() == 0)
-                               ? nullptr
-                               : &descriptor_variable_cound_info,
-                    .descriptorPool = m_descriptor_pool,
-                    .descriptorSetCount = 1,
-                    .pSetLayouts = &m_descriptor_layout
-                };
+                    VkDescriptorSetAllocateInfo descriptor_set_alloc_info = {
+                        .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
+                        .pNext = (p_info.descriptor_counts.size() == 0)
+                                   ? nullptr
+                                   : &descriptor_variable_cound_info,
+                        .descriptorPool = m_descriptor_pool,
+                        .descriptorSetCount = 1,
+                        .pSetLayouts = &m_descriptor_layout
+                    };
 
-                vk_check(vkAllocateDescriptorSets(m_device,
-                                                  &descriptor_set_alloc_info,
-                                                  &m_descriptor_set),
-                         "vkAllocateDescriptorSets");
+                    vk_check(
+                      vkAllocateDescriptorSets(m_device,
+                                               &descriptor_set_alloc_info,
+                                               &m_descriptor_set),
+                      "vkAllocateDescriptorSets");
+                }
             }
 
             /**
