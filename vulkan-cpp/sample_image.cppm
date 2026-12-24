@@ -122,11 +122,11 @@ export namespace vk {
                         .a = VK_COMPONENT_SWIZZLE_IDENTITY,
                     },
                     .subresourceRange = {
-                        .aspectMask = static_cast<VkImageAspectFlags>(p_image_params.aspect),
-                        .baseMipLevel = 0,
-                        .levelCount = 1,
-                        .baseArrayLayer = 0,
-                        .layerCount = p_image_params.layer_count,
+                        .aspectMask = static_cast<VkImageAspectFlags>(p_image_params.aspect_mask),
+                        .baseMipLevel = p_image_params.subresource_range.base_mip_level,
+                        .levelCount = p_image_params.subresource_range.level_count,
+                        .baseArrayLayer = p_image_params.subresource_range.base_array_layer,
+                        .layerCount = p_image_params.subresource_range.layer_count,
                     },
                 };
 
@@ -182,11 +182,11 @@ export namespace vk {
                         .a = VK_COMPONENT_SWIZZLE_IDENTITY,
                     },
                     .subresourceRange = {
-                        .aspectMask = static_cast<VkImageAspectFlags>(p_image_params.aspect),
-                        .baseMipLevel = 0,
-                        .levelCount = p_image_params.mip_levels,
-                        .baseArrayLayer = 0,
-                        .layerCount = p_image_params.layer_count,
+                        .aspectMask = static_cast<VkImageAspectFlags>(p_image_params.subresource_range.aspect_mask),
+                        .baseMipLevel = p_image_params.subresource_range.base_mip_level,
+                        .levelCount = p_image_params.subresource_range.level_count,
+                        .baseArrayLayer = p_image_params.subresource_range.base_array_layer,
+                        .layerCount = p_image_params.subresource_range.layer_count,
                     },
                 };
 

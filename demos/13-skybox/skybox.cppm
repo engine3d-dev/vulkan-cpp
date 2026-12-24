@@ -103,8 +103,10 @@ public:
               vk::image_usage::transfer_dst_bit | vk::image_usage::sampled_bit,
             .image_flags = VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT,
             .view_type = VK_IMAGE_VIEW_TYPE_CUBE,
-            .layer_count = 6,
             .array_layers = 6,
+            .subresource_range = {
+                .layer_count = 6,
+            },
         };
         m_skybox_image = vk::sample_image(m_device, skybox_params);
 

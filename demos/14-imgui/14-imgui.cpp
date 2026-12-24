@@ -246,15 +246,12 @@ class stb_image : public vk::image {
 public:
     stb_image() = delete;
 
-    stb_image(std::string_view p_path, vk::texture_params p_params) {
-        image_load(p_path, p_params);
-    }
+    stb_image(std::string_view p_path) { image_load(p_path); }
 
     ~stb_image() = default;
 
 protected:
-    bool image_load(std::string_view p_path,
-                    vk::texture_params p_params) override {
+    bool image_load(std::string_view p_path) override {
         int w = 0;
         int h = 0;
         int channels = 0;
@@ -281,21 +278,11 @@ protected:
           m_extent.width * m_extent.height * bytes_per_pixel;
 
         // Retrieving total image size to the count of the image layers
-        uint32_t size = size_bytes * p_params.layer_count;
+        // uint32_t size = size_bytes * p_params.layer_count;
 
-        vk::image_params image_options = {
-            .extent = m_extent,
-            .format = texture_format,
-            .memory_mask = p_params.memory_mask,
-            .usage =
-              vk::image_usage::transfer_dst_bit | vk::image_usage::sampled_bit,
-            .mip_levels = p_params.mip_levels,
-            .layer_count = p_params.layer_count,
-        };
-
-        m_bytes.reserve(size);
+        m_bytes.reserve(size_bytes);
         std::span<uint8_t> bytes_view =
-          std::span<uint8_t>(image_pixel_data, size);
+          std::span<uint8_t>(image_pixel_data, size_bytes);
 
         m_bytes.assign(bytes_view.begin(), bytes_view.end());
 
@@ -439,10 +426,8 @@ main() {
             .format = surface_properties.format.format,
             .memory_mask = physical_device.memory_properties(
               vk::memory_property::device_local_bit),
-            .aspect = vk::image_aspect_flags::color_bit,
+            .aspect_mask = vk::image_aspect_flags::color_bit,
             .usage = vk::image_usage::color_attachment_bit,
-            .mip_levels = 1,
-            .layer_count = 1,
         };
         swapchain_images[i] =
           vk::sample_image(logical_device, images[i], swapchain_image_config);
@@ -456,10 +441,8 @@ main() {
             .format = depth_format,
             .memory_mask = physical_device.memory_properties(
               vk::memory_property::device_local_bit),
-            .aspect = vk::image_aspect_flags::depth_bit,
+            .aspect_mask = vk::image_aspect_flags::depth_bit,
             .usage = vk::image_usage::depth_stencil_bit,
-            .mip_levels = 1,
-            .layer_count = 1,
         };
         swapchain_depth_images[i] =
           vk::sample_image(logical_device, image_config);
@@ -693,14 +676,13 @@ main() {
     };
 
     // Loading a texture
-    vk::texture_params config_texture = {
-        .memory_mask = physical_device.memory_properties(
-          vk::memory_property::host_visible_bit |
-          vk::memory_property::host_cached_bit),
-    };
 
-    stb_image img = stb_image("asset_samples/viking_room.png", config_texture);
-    vk::texture texture1(logical_device, &img, config_texture);
+    stb_image img = stb_image("asset_samples/viking_room.png");
+    vk::texture texture1(
+      logical_device,
+      &img,
+      physical_device.memory_properties(vk::memory_property::host_visible_bit |
+                                        vk::memory_property::host_cached_bit));
 
     std::array<vk::write_image, 1> samplers = {
         vk::write_image{

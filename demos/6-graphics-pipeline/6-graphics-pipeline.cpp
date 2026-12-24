@@ -175,10 +175,7 @@ main() {
             .format = surface_properties.format.format,
             .memory_mask = physical_device.memory_properties(
               vk::memory_property::device_local_bit),
-            .aspect = vk::image_aspect_flags::color_bit,
             .usage = vk::image_usage::color_attachment_bit,
-            .mip_levels = 1,
-            .layer_count = 1,
         };
 
         swapchain_images[i] =
