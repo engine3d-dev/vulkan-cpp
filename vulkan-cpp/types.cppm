@@ -554,18 +554,18 @@ export namespace vk {
         };
 
         struct debug_label {
-            std::string label_name;
+            std::string name;
             std::array<float, 4> color;
         };
 
         struct debug_object_name {
             object_type object_type;
             uint64_t object_handle;
-            std::string_view object_name;
+            std::string_view name;
         };
 
         struct debug_messenger_callback_data {
-            std::string_view message_name;
+            std::string_view name;
             int32_t message_id;
             std::string_view message;
             std::span<const debug_label> queue_labels = {};

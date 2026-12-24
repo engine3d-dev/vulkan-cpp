@@ -4,6 +4,7 @@ module;
 #include <vector>
 #include <vulkan/vulkan.h>
 #include <expected>
+#include <print>
 
 export module vk:instance;
 
@@ -22,8 +23,7 @@ export namespace vk {
          */
         class instance {
         public:
-            // instance() = delete("Disallow constructing empty vk::instance");
-            instance() = default;
+            instance() = delete;
 
             /**
              * @param p_config sets the application information that vulkan has
@@ -60,8 +60,6 @@ export namespace vk {
                   VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
 #endif
 
-                // Only execute this if we are in the debug build
-#if !defined(NDEBUG) || defined(_DEBUG) || defined(DEBUG)
                 // Setting up validation layers
                 instance_ci.enabledLayerCount =
                   static_cast<uint32_t>(p_config.validations.size());
@@ -82,33 +80,13 @@ export namespace vk {
                 // callback To ensure that we are not using an invalid debug
                 // callback
                 if (p_debug_message_utils.callback != nullptr) {
-                    // instance_ci.pNext =
-                    // (VkDebugUtilsMessengerCreateInfoEXT*)&debug_create_info;
                     instance_ci.pNext =
                       reinterpret_cast<VkDebugUtilsMessengerCreateInfoEXT*>(
                         &debug_create_info);
                 }
-                else {
-                    instance_ci.pNext = nullptr;
-                }
-#else
-                instance_ci.enabledLayerCount = 0;
-                instance_ci.ppEnabledLayerNames = nullptr;
-                instance_ci.pNext = nullptr;
-#endif
+
                 vk_check(vkCreateInstance(&instance_ci, nullptr, &m_instance),
                          "vkCreateInstance");
-
-// Set the debug utility function pointer if we are in the debug build.
-#if !defined(NDEBUG) || defined(_DEBUG) || defined(DEBUG)
-                // This needs to be created after the VkInstance is or else it
-                // wont be applied the debug information during validation layer
-                // error message execution
-                m_vk_set_debug_utils_object_name_ext =
-                  reinterpret_cast<PFN_vkSetDebugUtilsObjectNameEXT>(
-                    vkGetInstanceProcAddr(m_instance,
-                                          "vkSetDebugUtilsObjectNameEXT"));
-#endif
             }
 
             ~instance() = default;
@@ -118,15 +96,13 @@ export namespace vk {
 
             //! @return Requesting available validation layers
             std::span<const layer_properties> validation() {
-                uint32_t layer_count = 0;
-                std::vector<VkLayerProperties> layer_properties;
-                vkEnumerateInstanceLayerProperties(&layer_count, nullptr);
+                std::expected<std::vector<VkLayerProperties>, VkResult> exp =
+                  query<VkLayerProperties>(vkEnumerateInstanceLayerProperties,
+                                           VkLayerProperties{});
 
-                layer_properties.resize(layer_count);
-                vkEnumerateInstanceLayerProperties(&layer_count,
-                                                   layer_properties.data());
+                std::vector<VkLayerProperties> properties = exp.value();
 
-                for (const VkLayerProperties property : layer_properties) {
+                for (const auto& property : properties) {
                     m_layer_properties.emplace_back(
                       property.layerName,
                       property.specVersion,
@@ -157,51 +133,28 @@ export namespace vk {
              */
             std::expected<physical_device, VkResult> enumerate_physical_device(
               physical_gpu p_device_type) {
-                uint32_t device_count = 0;
-                VkResult res = vkEnumeratePhysicalDevices(
-                  m_instance, &device_count, nullptr);
+                VkResult result;
+                std::expected<std::vector<VkPhysicalDevice>, VkResult> exp =
+                  query<VkPhysicalDevice>(
+                    vkEnumeratePhysicalDevices, nullptr, m_instance);
 
-                if (res != VK_SUCCESS) {
-                    return std::unexpected(res);
+                if (!exp.has_value()) {
+                    result = exp.error();
+                    return std::unexpected(result);
                 }
 
-                std::vector<VkPhysicalDevice> physical_devices(device_count);
-                res = vkEnumeratePhysicalDevices(
-                  m_instance, &device_count, physical_devices.data());
-
-                if (res != VK_SUCCESS) {
-                    return std::unexpected(res);
-                }
-
+                std::vector<VkPhysicalDevice> physical_devices = exp.value();
                 for (const auto& device : physical_devices) {
-                    VkPhysicalDeviceProperties device_properties;
-                    vkGetPhysicalDeviceProperties(device, &device_properties);
+                    VkPhysicalDeviceProperties properties;
+                    vkGetPhysicalDeviceProperties(device, &properties);
 
-                    if (device_properties.deviceType ==
+                    if (properties.deviceType ==
                         static_cast<VkPhysicalDeviceType>(p_device_type)) {
                         return physical_device(device);
                     }
                 }
 
-                return std::unexpected(res);
-            }
-
-            /**
-             * @brief returns function pointer to allow for setting debug object
-             * name
-             *
-             *
-             * This allows for utilizing vkSetDebugUtilsObjectNameEXT during
-             * debug builds
-             *
-             * This allows for setting up object names that is useful to the
-             * programmer when a validation layer error message occurs
-             * unexpectedly
-             *
-             */
-            [[nodiscard]] PFN_vkSetDebugUtilsObjectNameEXT
-            get_debug_object_name() const {
-                return m_vk_set_debug_utils_object_name_ext;
+                return std::unexpected(result);
             }
 
             operator VkInstance() { return m_instance; }
@@ -218,9 +171,6 @@ export namespace vk {
         private:
             VkInstance m_instance = nullptr;
             std::vector<layer_properties> m_layer_properties{};
-            // This needs to be set or else it becomes nullptr
-            PFN_vkSetDebugUtilsObjectNameEXT
-              m_vk_set_debug_utils_object_name_ext;
         };
     };
 };

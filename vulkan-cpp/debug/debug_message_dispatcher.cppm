@@ -279,7 +279,7 @@ export namespace vk::ext {
          *
          *
          * debug_messenger_callback_data callback_data = {
-         *    .message_name = "APP_CUSTOM_EVENT",
+         *    .name = "APP_CUSTOM_EVENT",
          *    .message_id = 2098,
          *    .message = "Some Vulkan message from callback data!",
          * };
@@ -312,7 +312,7 @@ export namespace vk::ext {
                                    .sType =
                                      VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
                                    .pNext = nullptr,
-                                   .pLabelName = cmd_label.label_name.c_str(),
+                                   .pLabelName = cmd_label.name.c_str(),
                                    .color = { cmd_label.color[0],
                                               cmd_label.color[1],
                                               cmd_label.color[2],
@@ -332,7 +332,7 @@ export namespace vk::ext {
                                    .sType =
                                      VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
                                    .pNext = nullptr,
-                                   .pLabelName = cmd_label.label_name.c_str(),
+                                   .pLabelName = cmd_label.name.c_str(),
                                    .color = { cmd_label.color[0],
                                               cmd_label.color[1],
                                               cmd_label.color[2],
@@ -349,7 +349,7 @@ export namespace vk::ext {
                   nullptr,
                   static_cast<VkObjectType>(object.object_type),
                   object.object_handle,
-                  object.object_name.data());
+                  object.name.data());
             }
 
             VkDebugUtilsMessengerCallbackDataEXT callback_data = {
@@ -357,7 +357,7 @@ export namespace vk::ext {
                   VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CALLBACK_DATA_EXT,
                 .pNext = nullptr,
                 .flags = 0,
-                .pMessageIdName = p_callback_data.message_name.data(),
+                .pMessageIdName = p_callback_data.name.data(),
                 .messageIdNumber = p_callback_data.message_id,
                 .pMessage = p_callback_data.message.data(),
                 .queueLabelCount =
@@ -408,7 +408,7 @@ export namespace vk::ext {
             VkDebugUtilsLabelEXT debug_label = {
                 .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
                 .pNext = nullptr,
-                .pLabelName = p_label.label_name.c_str(),
+                .pLabelName = p_label.name.c_str(),
                 .color = { p_label.color[0],
                            p_label.color[1],
                            p_label.color[2],
@@ -469,7 +469,7 @@ export namespace vk::ext {
             VkDebugUtilsLabelEXT debug_label = {
                 .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
                 .pNext = nullptr,
-                .pLabelName = p_label.label_name.c_str(),
+                .pLabelName = p_label.name.c_str(),
                 .color = { p_label.color[0],
                            p_label.color[1],
                            p_label.color[2],
@@ -504,7 +504,7 @@ export namespace vk::ext {
             VkDebugUtilsLabelEXT debug_label = {
                 .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
                 .pNext = nullptr,
-                .pLabelName = p_label.label_name.c_str(),
+                .pLabelName = p_label.name.c_str(),
                 .color = { p_label.color[0],
                            p_label.color[1],
                            p_label.color[2],
@@ -560,7 +560,7 @@ export namespace vk::ext {
             VkDebugUtilsLabelEXT debug_label = {
                 .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
                 .pNext = nullptr,
-                .pLabelName = p_label.label_name.c_str(),
+                .pLabelName = p_label.name.c_str(),
                 .color = { p_label.color[0],
                            p_label.color[1],
                            p_label.color[2],
