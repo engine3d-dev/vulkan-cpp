@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=48&weight=700&duration=1&repeat=false&color=E5E7EB&center=true&vCenter=true&width=435&lines=vulkan-cpp" alt="vulkan-cpp" />
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=48&weight=700&duration=1&repeat=false&color=374151&center=true&vCenter=true&width=435&lines=vulkan-cpp" alt="vulkan-cpp" />
 
 **Custom Vulkan wrapper built natively with C++20 modules and the LLVM Toolchain**
 
