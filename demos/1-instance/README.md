@@ -131,7 +131,7 @@ vk::debug_message_utility debug_callback_info = {
 
 vk::application_params config = {
     .name = "vulkan instance",
-    .version = vk::api_version::vk_1_4, // specify to using vulkan 1.3
+    .version = vk::api_version::vk_1_4, // set specific vulkan version
     .validations = validation_layers, // .validation takes in a std::span<const char*>
     .extensions = global_extensions // .extensions also takes in std::span<const char*>
 };
