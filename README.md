@@ -4,17 +4,17 @@
 
 **Custom Vulkan wrapper built natively with C++20 modules and the LLVM Toolchain**
 
-</div>
-
 [![✅CI](https://github.com/engine3d-dev/vulkan-cpp/actions/workflows/ci.yml/badge.svg)](https://github.com/engine3d-dev/vulkan-cpp/actions/workflows/ci.yml)
 [![GitHub stars](https://img.shields.io/github/stars/engine3d-dev/vulkan-cpp.svg)](https://github.com/engine3d-dev/vulkan-cpp/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/engine3d-dev/vulkan-cpp.svg)](https://github.com/engine3d-dev/vulkan-cpp/network)
 [![GitHub issues](https://img.shields.io/github/issues/engine3d-dev/vulkan-cpp.svg)](https://github.com/engine3d-dev/vulkan-cpp/issues)
 
-> [!TIP]
-> Familarity with graphics APIs such as OpenGL, DirectX, or previous experiences in Vulkan is recommended.
+</div>
 
 ## Getting Started
+
+> [!TIP]
+> Familarity with graphics APIs such as OpenGL, DirectX, or previous experiences in Vulkan is recommended.
 
 Before building the demos, make sure to check do the [getting started](https://engine3d-dev.github.io/0.1/getting_started) page beforehand.
 
