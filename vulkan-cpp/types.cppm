@@ -1852,7 +1852,8 @@ export namespace vk {
             uint32_t range = 0;
         };
 
-        enum class descriptor_layout_flag {
+        enum class descriptor_layout_flags : uint32_t {
+            none = 0x00000000,
             update_after_bind_pool =
               VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT, // represents
                                                                           // VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT
@@ -1882,12 +1883,6 @@ export namespace vk {
             flag_bits_max_enum =
               VK_DESCRIPTOR_SET_LAYOUT_CREATE_FLAG_BITS_MAX_ENUM // represents
                                                                  // VK_DESCRIPTOR_SET_LAYOUT_CREATE_FLAG_BITS_MAX_ENUM
-        };
-
-        enum class descriptor_layout_flags : uint32_t {
-            none = 0x00000000,
-            update_after_bind_pool =
-              VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT,
         };
 
         enum class descriptor_bind_flags : uint32_t {

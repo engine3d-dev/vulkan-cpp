@@ -62,22 +62,6 @@ target_sources(${PROJECT_NAME} PUBLIC
     vulkan-cpp/debug/debug_message_dispatcher.cppm
 )
 
-install(
-    TARGETS ${PROJECT_NAME}
-    EXPORT vulkan-cpp_targets
-    FILE_SET CXX_MODULES DESTINATION "."
-    LIBRARY DESTINATION "lib"
-    ARCHIVE DESTINATION "lib"
-    CXX_MODULES_BMI DESTINATION "bmi"
-)
-
-install(
-    EXPORT vulkan-cpp_targets
-    FILE "vulkan-cpp-config.cmake"
-    DESTINATION "lib/cmake"
-    CXX_MODULES_DIRECTORY "cxx-modules"
-)
-
 # Always run this custom target by making it depend on ALL
 add_custom_target(copy_compile_commands ALL
     COMMAND ${CMAKE_COMMAND} -E copy_if_different

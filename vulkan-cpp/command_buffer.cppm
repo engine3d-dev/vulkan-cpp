@@ -3,7 +3,7 @@ module;
 #include <span>
 #include <vulkan/vulkan.h>
 #include <vector>
-#include <print>
+#include <unordered_map>
 
 export module vk:command_buffer;
 
@@ -682,6 +682,104 @@ export namespace vk {
                 vkCmdExecuteCommands(m_command_buffer,
                                      static_cast<uint32_t>(p_commands.size()),
                                      p_commands.data());
+            }
+
+            /**
+             *
+             * @brief Pushes write descriptors onto a command buffer.
+             *
+             * Establishes a contract for pushing uniform buffers/image bindings
+             * directly into the command buffer with the pipeline layout and
+             * descriptor set slot index specified.
+             *
+             * Rather than mutating reusable descriptor sets in place, which
+             * runs the risk of in-flight GPU submission, this operation scopes
+             * the intent for updating those bindings into an active recording
+             * command buffer and the provided `VkPipelineLayout`.
+             *
+             *
+             * Example Usage:
+             *
+             * ```C++
+             *
+             * vk::command_buffer current = ...;
+             *
+             * std::array<vk::write_image_descriptor> image_descriptors =
+             * {....};
+             *
+             * current.push_descriptor(pipeline.layout(),
+             * vk::pipeline_bind_point::graphics, image_descriptors);
+             *
+             */
+            void push_descriptor(
+              const pipeline_bind_point& p_bind_point,
+              const VkPipelineLayout& p_layout,
+              uint32_t p_set,
+              std::span<const write_image_descriptor> p_write_image_descriptors,
+              std::span<const write_buffer_descriptor>
+                p_write_buffer_descriptors = {}) {
+
+                std::vector<VkWriteDescriptorSet> write_descriptors;
+                write_descriptors.reserve(p_write_image_descriptors.size() +
+                                          p_write_buffer_descriptors.size());
+
+                std::unordered_map<uint32_t,
+                                   std::vector<VkDescriptorBufferInfo>>
+                  buffer_infos;
+                std::unordered_map<uint32_t, std::vector<VkDescriptorImageInfo>>
+                  image_infos;
+
+                for (const auto& group : p_write_buffer_descriptors) {
+                    for (const auto& uniform : group.uniforms) {
+                        buffer_infos[group.dst_binding].emplace_back(
+                          uniform.buffer, uniform.offset, uniform.range);
+                    }
+                    VkWriteDescriptorSet write_descriptor = {
+                        .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+                        .pNext = nullptr,
+                        .dstSet = nullptr,
+                        .dstBinding = group.dst_binding,
+                        .dstArrayElement = group.dst_array_element,
+                        .descriptorCount = static_cast<uint32_t>(
+                          buffer_infos[group.dst_binding].size()),
+                        .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+                        .pBufferInfo = buffer_infos[group.dst_binding].data(),
+                    };
+
+                    write_descriptors.emplace_back(write_descriptor);
+                }
+
+                for (const auto& group : p_write_image_descriptors) {
+                    for (const auto& sample_image : group.sample_images) {
+                        image_infos[group.dst_binding].emplace_back(
+                          sample_image.sampler,
+                          sample_image.view,
+                          static_cast<VkImageLayout>(sample_image.layout));
+                    }
+
+                    VkWriteDescriptorSet write_descriptor = {
+                        .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+                        .pNext = nullptr,
+                        .dstSet = nullptr,
+                        .dstBinding = group.dst_binding,
+                        .dstArrayElement = group.dst_array_element,
+                        .descriptorCount = static_cast<uint32_t>(
+                          image_infos[group.dst_binding].size()),
+                        .descriptorType =
+                          VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+                        .pImageInfo = image_infos[group.dst_binding].data(),
+                    };
+
+                    write_descriptors.emplace_back(write_descriptor);
+                }
+
+                vkCmdPushDescriptorSet(
+                  m_command_buffer,
+                  static_cast<VkPipelineBindPoint>(p_bind_point),
+                  p_layout,
+                  p_set,
+                  static_cast<uint32_t>(write_descriptors.size()),
+                  write_descriptors.data());
             }
 
             /**
