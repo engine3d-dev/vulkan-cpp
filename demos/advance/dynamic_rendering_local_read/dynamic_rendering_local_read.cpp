@@ -735,7 +735,8 @@ main() {
                 .aspect_mask = vk::image_aspect_flags::color_bit,
             },
         };
-        current.pipeline_barriers(std::views::single(color_memory_barrier), vk::dependency_flags::region_bit);
+        current.pipeline_barriers(std::views::single(color_memory_barrier),
+                                  vk::dependency_flags::region_bit);
 
         // pipeline barrier for depth attachment to transition from undefined to
         // depth optimal layout
