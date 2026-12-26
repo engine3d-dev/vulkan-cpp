@@ -22,6 +22,7 @@ build_demos_exe(
     17-buffer-device-address/17-buffer-device-address.cpp
     advance/debug/debug.cpp
     advance/push_descriptors/push_descriptors.cpp
+    advance/dynamic_rendering_local_read/dynamic_rendering_local_read.cpp
 
     PACKAGES
     vulkan-cpp

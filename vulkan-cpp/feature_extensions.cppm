@@ -69,6 +69,7 @@ export namespace vk {
         using physical_device_features2 =
           feature_trait<VkPhysicalDeviceFeatures2,
                         VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2>;
+
         using buffer_device_address = feature_trait<
           VkPhysicalDeviceBufferDeviceAddressFeatures,
           VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_FEATURES>;
@@ -84,10 +85,9 @@ export namespace vk {
           VkPhysicalDeviceDynamicRenderingFeatures,
           VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES>;
 
-        //! @brief Represent buffers as direct pointer in shaders
-        // using buffer_device_address_feature = feature_trait<
-        //   VkPhysicalDeviceBufferAddressFeatures,
-        //   VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_FEATURES>;
+        using dynamic_rendering_local_read =
+          feature_trait<VkPhysicalDeviceVulkan14Features,
+                        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_4_FEATURES>;
 
         //! @brief Modernize approach for bindless techniques
         using descriptor_buffer_feature = feature_trait<

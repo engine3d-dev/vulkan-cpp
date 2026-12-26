@@ -7,6 +7,7 @@ module;
 #include <array>
 #include <ranges>
 #include <algorithm>
+#include <optional>
 
 export module vk:pipeline;
 
@@ -140,9 +141,12 @@ export namespace vk {
              * @param p_params are the parameters for creating the pipelines
              * with
              */
-            pipeline(const VkDevice& p_device, const pipeline_params& p_params)
+            pipeline(const VkDevice& p_device,
+                     const pipeline_params& p_params,
+                     std::optional<rendering_input_attachment_index>
+                       p_color_attachment_index = std::nullopt)
               : m_device(p_device) {
-                configure(p_params);
+                configure(p_params, p_color_attachment_index);
             }
 
             ~pipeline() = default;
@@ -177,7 +181,9 @@ export namespace vk {
              * More info on vulkan's official
              * [docs](https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateGraphicsPipelines.html)
              */
-            void configure(const pipeline_params& p_params) {
+            void configure(const pipeline_params& p_params,
+                           std::optional<rendering_input_attachment_index>
+                             p_color_attachment_index = std::nullopt) {
                 std::vector<VkPipelineShaderStageCreateInfo>
                   pipeline_shader_stages(p_params.shader_modules.size());
 
@@ -389,8 +395,30 @@ export namespace vk {
                     m_device, &pipeline_layout_ci, nullptr, &m_pipeline_layout),
                   "vkCreatePipelineLayout");
 
+                VkRenderingInputAttachmentIndexInfo
+                  rendering_input_attachment_index_info = {
+                      .sType =
+                        VK_STRUCTURE_TYPE_RENDERING_INPUT_ATTACHMENT_INDEX_INFO_KHR,
+                  };
+
+                if (p_color_attachment_index.has_value()) {
+                    const auto input_attachment_index =
+                      p_color_attachment_index.value();
+                    rendering_input_attachment_index_info.colorAttachmentCount =
+                      static_cast<uint32_t>(
+                        input_attachment_index.color_attachment_inputs.size());
+                    rendering_input_attachment_index_info
+                      .pColorAttachmentInputIndices =
+                      input_attachment_index.color_attachment_inputs.data();
+                    rendering_input_attachment_index_info
+                      .pDepthInputAttachmentIndex =
+                      &input_attachment_index.depth_attachment_input;
+                    rendering_input_attachment_index_info
+                      .pStencilInputAttachmentIndex =
+                      &input_attachment_index.stencil_attachment_input;
+                }
+
                 VkPipelineRenderingCreateInfo rendering_ci = {
-                    // .sType = VK_STRUCTURE_TYPE_PIPELINE_CREATE_INFO_KHR,
                     .sType =
                       VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO_KHR,
                     .pNext = nullptr,
@@ -404,6 +432,12 @@ export namespace vk {
                     .stencilAttachmentFormat =
                       static_cast<VkFormat>(p_params.stencil_format),
                 };
+
+                // When enabling dynamic rendering local read, these parameters
+                // need to be set to the pNext pointer
+                rendering_ci.pNext = (p_color_attachment_index.has_value())
+                                       ? &rendering_input_attachment_index_info
+                                       : nullptr;
 
                 VkGraphicsPipelineCreateInfo graphics_pipeline_ci = {
                     .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
