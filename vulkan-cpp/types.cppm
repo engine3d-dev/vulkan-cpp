@@ -1451,6 +1451,18 @@ export namespace vk {
             max_enum = VK_FILTER_MAX_ENUM
         };
 
+        enum class dependency_flags : uint32_t {
+            none = 0x000,
+            region_bit = VK_DEPENDENCY_BY_REGION_BIT,
+            device_group_bit = VK_DEPENDENCY_DEVICE_GROUP_BIT,
+            view_local_bit = VK_DEPENDENCY_VIEW_LOCAL_BIT,
+            feedback_loop_bit_ext = VK_DEPENDENCY_FEEDBACK_LOOP_BIT_EXT,
+            queue_family_ownership_transfer_use_all_stages_bit =
+                VK_DEPENDENCY_QUEUE_FAMILY_OWNERSHIP_TRANSFER_USE_ALL_STAGES_BIT_KHR,
+            asymmetric_event_bit_khr =
+                VK_DEPENDENCY_ASYMMETRIC_EVENT_BIT_KHR,
+        };
+
         // These are the new flags that are part of the Vulkan 1.3+
         // specification and are used for synchronization in the pipeline, etc.
 
@@ -1675,6 +1687,13 @@ export namespace vk {
             attachment_store store;
             VkClearValue clear_values;
             VkClearValue depth_values;
+        };
+
+        // Set in VkPipelineRenderingCreateInfoKHR once to the pNext pointer
+        struct rendering_input_attachment_index {
+            std::span<uint32_t> color_attachment_inputs;
+            uint32_t depth_attachment_input;
+            uint32_t stencil_attachment_input;
         };
 
         /**

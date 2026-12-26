@@ -166,6 +166,28 @@ export namespace vk {
                 vkEndCommandBuffer(m_command_buffer);
             }
 
+            void set_rendering_input_attachment_indices(
+              const rendering_input_attachment_index&
+                p_input_attachment_indices) {
+
+                VkRenderingInputAttachmentIndexInfo input_attach_index_info = {
+                    .sType =
+                      VK_STRUCTURE_TYPE_RENDERING_INPUT_ATTACHMENT_INDEX_INFO_KHR,
+                    .colorAttachmentCount =
+                      static_cast<uint32_t>(p_input_attachment_indices
+                                              .color_attachment_inputs.size()),
+                    .pColorAttachmentInputIndices =
+                      p_input_attachment_indices.color_attachment_inputs.data(),
+                    .pDepthInputAttachmentIndex =
+                      &p_input_attachment_indices.depth_attachment_input,
+                    .pStencilInputAttachmentIndex =
+                      &p_input_attachment_indices.stencil_attachment_input,
+                };
+
+                vkCmdSetRenderingInputAttachmentIndices(
+                  m_command_buffer, &input_attach_index_info);
+            }
+
             /**
              * @brief Begin recording dynamic rendering pass instance
              *
@@ -821,7 +843,8 @@ export namespace vk {
              *
              */
             void pipeline_barriers(
-              std::span<const v2::image_memory_barrier> p_barriers) {
+              std::span<const v2::image_memory_barrier> p_barriers,
+              dependency_flags p_dependency_flags = dependency_flags::none) {
                 std::vector<VkImageMemoryBarrier2> barriers;
                 barriers.reserve(p_barriers.size());
                 for (const auto& barrier : p_barriers) {
@@ -852,7 +875,8 @@ export namespace vk {
                 VkDependencyInfo dependency_info = {
                     .sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
                     .pNext = nullptr,
-                    .dependencyFlags = 0,
+                    .dependencyFlags =
+                      static_cast<VkDependencyFlags>(p_dependency_flags),
                     .memoryBarrierCount = 0,
                     .pMemoryBarriers = nullptr,
                     .bufferMemoryBarrierCount = 0,
@@ -897,7 +921,8 @@ export namespace vk {
              *
              */
             void pipeline_barriers(
-              std::span<const v2::buffer_memory_barrier> p_memory_barriers) {
+              std::span<const v2::buffer_memory_barrier> p_memory_barriers,
+              dependency_flags p_dependency_flags) {
                 std::vector<VkBufferMemoryBarrier2> buffer_memory_barriers;
                 buffer_memory_barriers.reserve(p_memory_barriers.size());
 
@@ -925,7 +950,8 @@ export namespace vk {
                 VkDependencyInfo dep_info = {
                     .sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
                     .pNext = nullptr,
-                    .dependencyFlags = 0,
+                    .dependencyFlags =
+                      static_cast<VkDependencyFlags>(p_dependency_flags),
                     .memoryBarrierCount = 0,
                     .pMemoryBarriers = nullptr,
                     .bufferMemoryBarrierCount =
