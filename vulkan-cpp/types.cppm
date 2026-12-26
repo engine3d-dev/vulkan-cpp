@@ -1004,6 +1004,10 @@ export namespace vk {
             execution_graph_scratch_bit_amdx =
               VK_BUFFER_USAGE_EXECUTION_GRAPH_SCRATCH_BIT_AMDX,
 #endif
+
+#if defined(VK_EXT_descriptor_heap)
+            descriptor_heap_bit = VK_BUFFER_USAGE_DESCRIPTOR_HEAP_BIT_EXT,
+#endif
             acceleration_structure_build_input_read_only_bit_khr =
               VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR,
             acceleration_structure_storage_bit_khr =
@@ -1242,8 +1246,12 @@ export namespace vk {
               VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, // represents
                                                          // VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
             sampled_only_image =
-              VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE // represents
-                                               // VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE
+              VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, // represents
+                                                // VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE
+            storage_image = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
+            uniform_texel_buffer = VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER,
+            storage_texel_buffer = VK_DESCRIPTOR_TYPE_STORAGE_TEXEL_BUFFER,
+            input_attachment = VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT,
         };
 
         enum class image_usage : uint32_t {
@@ -1635,6 +1643,45 @@ export namespace vk {
               VK_PIPELINE_BIND_POINT_RAY_TRACING_NV, // VK_PIPELINE_BIND_POINT_RAY_TRACING_NV
             max_enum =
               VK_PIPELINE_BIND_POINT_MAX_ENUM // VK_PIPELINE_BIND_POINT_MAX_ENUM
+        };
+
+        namespace ext {
+            struct device_address_range {
+                uint64_t address;
+                uint64_t size;
+            };
+
+            struct host_address_range {
+                void* address;
+                uint64_t size;
+            };
+
+            struct image_descriptor_info {
+                uint32_t flags;
+                VkImage image;
+                image_layout layout;
+                VkImageViewType view_type;
+                VkFormat format;
+                VkComponentMapping components;
+                image_aspect_flags aspect_flags;
+                image_subresource_range subresource_range;
+            };
+
+            struct texel_buffer_descriptor_info {
+                VkFormat format;
+                device_address_range address_range;
+            };
+
+            struct resource_descriptor_data {
+                image_descriptor_info image;
+                texel_buffer_descriptor_info texel_buffer;
+                device_address_range address_range;
+            };
+
+            struct resource_descriptor_info {
+                descriptor_type type;
+                resource_descriptor_data data;
+            };
         };
 
         struct viewport_params {

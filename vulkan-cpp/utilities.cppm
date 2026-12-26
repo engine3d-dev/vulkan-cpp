@@ -66,6 +66,14 @@ export namespace vk {
             return results;
         }
 
+        template<typename T>
+        ext::host_address_range to_host_range(std::span<T> p_data) {
+            return ext::host_address_range{
+                .address = reinterpret_cast<void*>(p_data.data()),
+                .size = p_data.size_bytes(),
+            };
+        }
+
         VkSemaphore create_semaphore(const VkDevice& p_device) {
             // creating semaphores
             VkSemaphoreCreateInfo semaphore_ci = {

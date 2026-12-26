@@ -79,6 +79,10 @@ export namespace vk {
           VkPhysicalDeviceDescriptorIndexingFeatures,
           VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES>;
 
+        using descriptor_heaps = feature_trait<
+          VkPhysicalDeviceDescriptorHeapFeaturesEXT,
+          VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_HEAP_FEATURES_EXT>;
+
         //! @brief Modernized Vulkan feature that reduces state managing for
         //! renderpasses + framebuffers
         using dynamic_rendering_feature = feature_trait<

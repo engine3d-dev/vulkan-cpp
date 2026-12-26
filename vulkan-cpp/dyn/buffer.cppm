@@ -150,6 +150,110 @@ export namespace vk::dyn {
             vkUnmapMemory(m_device, m_device_memory);
         }
 
+        template<typename T>
+        void write_resource_descriptors(
+          std::span<const ext::resource_descriptor_info> p_infos,
+          std::span<const T> p_dst_ranges) {
+
+            std::vector<VkResourceDescriptorInfoEXT> descriptors_infos;
+            descriptors_infos.reserve(p_infos.size());
+
+            std::vector<VkHostAddressRangeEXT> host_address_ranges;
+            host_address_ranges.reserve(p_dst_ranges.size());
+
+            for (const auto& resource_info : p_infos) {
+
+                const auto data = resource_info.data;
+                VkResourceDescriptorDataEXT res_data = {};
+                switch (resource_info.type) {
+                case vk::descriptor_type::sampled_only_image:
+                case vk::descriptor_type::storage_image:
+                case vk::descriptor_type::input_attachment:
+                    {
+                        // 0.) Set ImageViewCreateInfo
+                        VkImageViewCreateInfo image_view_ci = {
+                            .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
+                            .pNext = nullptr,
+                            .flags = data.image.flags,
+                            .image = data.image.image,
+                            .viewType = data.image.view_type,
+                            .format = data.image.format,
+                            .components = {
+                                .r = VK_COMPONENT_SWIZZLE_IDENTITY,
+                                .g = VK_COMPONENT_SWIZZLE_IDENTITY,
+                                .b = VK_COMPONENT_SWIZZLE_IDENTITY,
+                                .a = VK_COMPONENT_SWIZZLE_IDENTITY,
+                            },
+                            .subresourceRange = {
+                                .aspectMask = static_cast<VkImageAspectFlags>(data.image.aspect_flags),
+                                .baseMipLevel = data.image.subresource_range.base_mip_level,
+                                .levelCount = data.image.subresource_range.level_count,
+                                .baseArrayLayer = data.image.subresource_range.base_array_layer,
+                                .layerCount = data.image.subresource_range.layer_count,
+                            },
+                        };
+
+                        VkImageDescriptorInfoEXT image_desc_info = {
+                            .sType = VK_STRUCTURE_TYPE_IMAGE_DESCRIPTOR_INFO_EXT,
+                            .pView = &image_view_ci,
+                            .layout = static_cast<VkImageLayout>(data.image.layout),
+                        };
+
+                        res_data.pImage = &image_desc_info;
+                    }
+                    break;
+                case vk::descriptor_type::uniform_texel_buffer:
+                case vk::descriptor_type::storage_texel_buffer:
+                    {
+                        VkDeviceAddressRangeEXT texel_range = {
+                            .address = data.texel_buffer.address_range.address,
+                            .size = data.texel_buffer.address_range.size,
+                        };
+
+                        VkTexelBufferDescriptorInfoEXT texel_buffer_desc_info = {
+                            .sType = VK_STRUCTURE_TYPE_TEXEL_BUFFER_DESCRIPTOR_INFO_EXT,
+                            .pNext = nullptr,
+                            .format = data.texel_buffer.format,
+                            .addressRange = texel_range,
+                        };
+                        res_data.pTexelBuffer = &texel_buffer_desc_info;
+                    }
+                default:
+                    VkDeviceAddressRangeEXT device_range = {
+                        .address = data.address_range.address,
+                        .size = data.address_range.size,
+                    };
+                    res_data.pAddressRange = &device_range;
+                    break;
+                }
+
+                VkResourceDescriptorInfoEXT res_info = {
+                    .type = static_cast<VkDescriptorType>(resource_info.type),
+                    .data = res_data,
+                };
+
+                descriptors_infos.emplace_back(res_info);
+            }
+
+            int i = 0;
+            for (const auto& host : p_dst_ranges) {
+                const ext::host_address_range range = to_host_range(p_dst_ranges.subspan(i, 1));
+                VkHostAddressRangeEXT host_addr_range = {
+                    .address = range.address,
+                    .size = range.size,
+                };
+
+                host_address_ranges.emplace_back(host_addr_range);
+                i++;
+            }
+
+            vkWriteResourceDescriptorsEXT(
+              m_device,
+              static_cast<uint32_t>(descriptors_infos.size()),
+              descriptors_infos.data(),
+              host_address_ranges.data());
+        }
+
         //! @brief Allows to retrieve the address to this particular buffer
         //! handle
         [[nodiscard("Cannot discard get_device_address()")]] const uint64_t

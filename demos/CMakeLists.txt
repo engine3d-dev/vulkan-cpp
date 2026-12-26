@@ -23,6 +23,7 @@ build_demos_exe(
     advance/debug/debug.cpp
     advance/push_descriptors/push_descriptors.cpp
     advance/dynamic_rendering_local_read/dynamic_rendering_local_read.cpp
+    advance/descriptor_heaps/descriptor_heaps.cpp
 
     PACKAGES
     vulkan-cpp
