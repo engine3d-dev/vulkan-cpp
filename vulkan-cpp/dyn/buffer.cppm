@@ -10,6 +10,7 @@ export module vk:buffer_device_address;
 
 import :types;
 import :utilities;
+import :device;
 
 export namespace vk::dyn {
 
@@ -17,7 +18,7 @@ export namespace vk::dyn {
     public:
         buffer() = default;
 
-        buffer(const VkDevice& p_device,
+        buffer(const vk::device& p_device,
                uint64_t p_device_size,
                const buffer_parameters& p_params)
           : m_device(p_device) {
@@ -91,30 +92,30 @@ export namespace vk::dyn {
             for (uint32_t i = 0; i < image_copies.size(); i++) {
                 const buffer_image_copy image_copy = p_copies[i];
                 image_copies[i] = {
-          .bufferOffset = image_copy.offset,
-          .bufferRowLength = image_copy.row_length,
-          .bufferImageHeight = image_copy.image_height,
-          .imageSubresource =
-              {
-                  .aspectMask =
-                      static_cast<VkImageAspectFlags>(image_copy.aspect_mask),
-                  .mipLevel = image_copy.mip_level,
-                  .baseArrayLayer = image_copy.base_array_layer,
-                  .layerCount = image_copy.layer_count,
-              },
-          .imageOffset =
-              {
-                  static_cast<int32_t>(image_copy.image_offset.width),
-                  static_cast<int32_t>(image_copy.image_offset.height),
-                  static_cast<int32_t>(image_copy.image_offset.depth),
-              },
-          .imageExtent =
-              {
-                  image_copy.image_extent.width,
-                  image_copy.image_extent.height,
-                  image_copy.image_extent.depth,
-              },
-      };
+                    .bufferOffset = image_copy.offset,
+                    .bufferRowLength = image_copy.row_length,
+                    .bufferImageHeight = image_copy.image_height,
+                    .imageSubresource =
+                        {
+                            .aspectMask =
+                                static_cast<VkImageAspectFlags>(image_copy.aspect_mask),
+                            .mipLevel = image_copy.mip_level,
+                            .baseArrayLayer = image_copy.base_array_layer,
+                            .layerCount = image_copy.layer_count,
+                        },
+                    .imageOffset =
+                        {
+                            static_cast<int32_t>(image_copy.image_offset.width),
+                            static_cast<int32_t>(image_copy.image_offset.height),
+                            static_cast<int32_t>(image_copy.image_offset.depth),
+                        },
+                    .imageExtent =
+                        {
+                            image_copy.image_extent.width,
+                            image_copy.image_extent.height,
+                            image_copy.image_extent.depth,
+                        },
+                };
             }
 
             vkCmdCopyBufferToImage(p_command,
@@ -138,22 +139,25 @@ export namespace vk::dyn {
 
         template<typename T>
         void transfer(std::span<const T> p_data, uint32_t p_offset = 0) {
-            void* mapped = nullptr;
-            vk_check(vkMapMemory(m_device,
-                                 m_device_memory,
-                                 p_offset,
-                                 p_data.size_bytes(),
-                                 0,
-                                 &mapped),
-                     "vkMapMemory");
+            void* mapped = m_device.map_memory(
+              m_device_memory, p_data.size_bytes(), p_offset);
             memcpy(mapped, p_data.data(), p_data.size_bytes());
-            vkUnmapMemory(m_device, m_device_memory);
+            m_device.unmap_memory(m_device_memory);
         }
 
         template<typename T>
         void write_resource_descriptors(
           std::span<const ext::resource_descriptor_info> p_infos,
           std::span<const T> p_dst_ranges) {
+
+            auto vkWriteResourceDescriptorsEXT =
+              reinterpret_cast<PFN_vkWriteResourceDescriptorsEXT>(
+                vkGetDeviceProcAddr(m_device,
+                                       "vkWriteResourceDescriptorsEXT"));
+
+            if(!vkWriteResourceDescriptorsEXT) {
+                return;
+            }
 
             std::vector<VkResourceDescriptorInfoEXT> descriptors_infos;
             descriptors_infos.reserve(p_infos.size());
@@ -166,10 +170,9 @@ export namespace vk::dyn {
                 const auto data = resource_info.data;
                 VkResourceDescriptorDataEXT res_data = {};
                 switch (resource_info.type) {
-                case vk::descriptor_type::sampled_only_image:
-                case vk::descriptor_type::storage_image:
-                case vk::descriptor_type::input_attachment:
-                    {
+                    case vk::descriptor_type::sampled_only_image:
+                    case vk::descriptor_type::storage_image:
+                    case vk::descriptor_type::input_attachment: {
                         // 0.) Set ImageViewCreateInfo
                         VkImageViewCreateInfo image_view_ci = {
                             .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
@@ -194,37 +197,38 @@ export namespace vk::dyn {
                         };
 
                         VkImageDescriptorInfoEXT image_desc_info = {
-                            .sType = VK_STRUCTURE_TYPE_IMAGE_DESCRIPTOR_INFO_EXT,
+                            .sType =
+                              VK_STRUCTURE_TYPE_IMAGE_DESCRIPTOR_INFO_EXT,
                             .pView = &image_view_ci,
-                            .layout = static_cast<VkImageLayout>(data.image.layout),
+                            .layout =
+                              static_cast<VkImageLayout>(data.image.layout),
                         };
 
                         res_data.pImage = &image_desc_info;
-                    }
-                    break;
-                case vk::descriptor_type::uniform_texel_buffer:
-                case vk::descriptor_type::storage_texel_buffer:
-                    {
+                    } break;
+                    case vk::descriptor_type::uniform_texel_buffer:
+                    case vk::descriptor_type::storage_texel_buffer: {
                         VkDeviceAddressRangeEXT texel_range = {
                             .address = data.texel_buffer.address_range.address,
                             .size = data.texel_buffer.address_range.size,
                         };
 
                         VkTexelBufferDescriptorInfoEXT texel_buffer_desc_info = {
-                            .sType = VK_STRUCTURE_TYPE_TEXEL_BUFFER_DESCRIPTOR_INFO_EXT,
+                            .sType =
+                              VK_STRUCTURE_TYPE_TEXEL_BUFFER_DESCRIPTOR_INFO_EXT,
                             .pNext = nullptr,
                             .format = data.texel_buffer.format,
                             .addressRange = texel_range,
                         };
                         res_data.pTexelBuffer = &texel_buffer_desc_info;
                     }
-                default:
-                    VkDeviceAddressRangeEXT device_range = {
-                        .address = data.address_range.address,
-                        .size = data.address_range.size,
-                    };
-                    res_data.pAddressRange = &device_range;
-                    break;
+                    default:
+                        VkDeviceAddressRangeEXT device_range = {
+                            .address = data.address_range.address,
+                            .size = data.address_range.size,
+                        };
+                        res_data.pAddressRange = &device_range;
+                        break;
                 }
 
                 VkResourceDescriptorInfoEXT res_info = {
@@ -237,7 +241,8 @@ export namespace vk::dyn {
 
             int i = 0;
             for (const auto& host : p_dst_ranges) {
-                const ext::host_address_range range = to_host_range(p_dst_ranges.subspan(i, 1));
+                const ext::host_address_range range =
+                  to_host_range(p_dst_ranges.subspan(i, 1));
                 VkHostAddressRangeEXT host_addr_range = {
                     .address = range.address,
                     .size = range.size,
@@ -252,6 +257,67 @@ export namespace vk::dyn {
               static_cast<uint32_t>(descriptors_infos.size()),
               descriptors_infos.data(),
               host_address_ranges.data());
+        }
+
+        void write_sampler_descriptors(
+          std::span<const sampler_info> p_samplers,
+          std::span<const ext::host_address_range> p_ranges) {
+            // static_assert(p_samplers.size() == p_ranges.size());
+
+            auto vkWriteSamplerDescriptorsEXT =
+              reinterpret_cast<PFN_vkWriteSamplerDescriptorsEXT>(
+                vkGetDeviceProcAddr(m_device,
+                                       "vkWriteSamplerDescriptorsEXT"));
+
+            if(!vkWriteSamplerDescriptorsEXT) {
+                return;
+            }
+
+            std::vector<VkSamplerCreateInfo> samplers;
+            samplers.reserve(p_samplers.size());
+
+            std::vector<VkHostAddressRangeEXT> host_ranges;
+            host_ranges.reserve(p_ranges.size());
+
+            void* mapped = m_device.map_memory(m_device_memory, m_size_bytes);
+
+            auto* bytes = static_cast<std::byte*>(mapped);
+
+            for (size_t i = 0; i < p_samplers.size(); i++) {
+                const auto& sampler = p_samplers[i];
+                const auto& host = p_ranges[i];
+                VkSamplerCreateInfo sampler_ci = {
+                    .sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
+                    .magFilter = sampler.filter.max,
+                    .minFilter = sampler.filter.min,
+                    .addressModeU =
+                      static_cast<VkSamplerAddressMode>(sampler.address_mode_u),
+                    .addressModeV =
+                      static_cast<VkSamplerAddressMode>(sampler.address_mode_v),
+                    .addressModeW =
+                      static_cast<VkSamplerAddressMode>(sampler.address_mode_w),
+                };
+                samplers.emplace_back(sampler_ci);
+
+                void* dst_address = host.address ? host.address : bytes;
+                const uint64_t size = host.size ? host.size : m_size_bytes;
+
+                // std::span<std::byte> bytes_span(bytes + host.offset, size);
+                // ext::host_address_range range = to_host_range(bytes_span);
+
+                ext::host_address_range range =
+                  to_host_range(std::span<std::byte>(
+                    static_cast<std::byte*>(dst_address), size));
+
+                host_ranges.emplace_back(range.address, range.size);
+            }
+
+            vkWriteSamplerDescriptorsEXT(m_device,
+                                         static_cast<uint32_t>(samplers.size()),
+                                         samplers.data(),
+                                         host_ranges.data());
+
+            m_device.unmap_memory(m_device_memory);
         }
 
         //! @brief Allows to retrieve the address to this particular buffer
@@ -283,7 +349,7 @@ export namespace vk::dyn {
 
     private:
         uint32_t m_size_bytes = 0;
-        VkDevice m_device = nullptr;
+        device m_device;
         VkBuffer m_handle = nullptr;
         VkDeviceMemory m_device_memory;
     };

@@ -1480,6 +1480,11 @@ export namespace vk {
         // Any enum or parameters specified in v2 meaning these are
         // modern Vulkan-added parameters that are used for control.
         namespace v2 {
+
+            struct physical_device_properties {
+                void* next_ptr = nullptr;
+            };
+
             enum class pipeline_stage_flags : uint64_t {
                 top_of_pipe = VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT_KHR,
                 draw_indirect = VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT_KHR,
@@ -1643,6 +1648,13 @@ export namespace vk {
               VK_PIPELINE_BIND_POINT_RAY_TRACING_NV, // VK_PIPELINE_BIND_POINT_RAY_TRACING_NV
             max_enum =
               VK_PIPELINE_BIND_POINT_MAX_ENUM // VK_PIPELINE_BIND_POINT_MAX_ENUM
+        };
+
+        struct sampler_info {
+            filter_range filter;
+            sampler_address_mode address_mode_u = sampler_address_mode::repeat;
+            sampler_address_mode address_mode_v = sampler_address_mode::repeat;
+            sampler_address_mode address_mode_w = sampler_address_mode::repeat;
         };
 
         namespace ext {

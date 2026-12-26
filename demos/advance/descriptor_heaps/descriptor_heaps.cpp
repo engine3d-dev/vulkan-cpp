@@ -596,20 +596,6 @@ main() {
       set1_layout,
       vk::descriptor_layout_flags::update_after_bind_pool);
 
-    const VkDeviceSize resource_heap_size = 64 * 1024;
-    const VkDeviceSize sampler_heap_size  = 16 * 1024;
-
-    // Replace vk::descriptor_resource using descriptor heaps (buffer handle).
-    vk::buffer_parameters heap_params = {
-        .memory_mask = physical_device.memory_properties(
-          vk::memory_property::host_visible_bit |
-          vk::memory_property::host_coherent_bit),
-        .usage = vk::buffer_usage::descriptor_heap_bit |
-                 vk::buffer_usage::shader_device_address_bit,
-        .allocate_flags = vk::memory_allocate_flags::device_address_bit_khr,
-    };
-    vk::dyn::buffer descriptor_heap_buffer = vk::dyn::buffer(logical_device, resource_heap_size, heap_params);
-    vk::dyn::buffer sample_heap_buffer = vk::dyn::buffer(logical_device, sampler_heap_size, heap_params);
 
     std::array<VkDescriptorSetLayout, 1> layouts = {
         set1_resource.layout(),
@@ -642,7 +628,7 @@ main() {
         .shader_modules = geometry_resource.handles(),
         .vertex_attributes = geometry_resource.vertex_attributes(),
         .vertex_bind_attributes = geometry_resource.vertex_bind_attributes(),
-        // .descriptor_layouts = layouts,
+        // .descriptor_layouts = layouts, // not needed when using descriptor heaps
         .color_blend = {
             .attachments = color_blend_attachments,
         },
@@ -692,6 +678,81 @@ main() {
     };
 
     set1_resource.update({}, set1_samples);
+
+
+    const VkDeviceSize resource_heap_size = 64 * 1024;
+    const VkDeviceSize sampler_heap_size  = 16 * 1024;
+
+    // Replace vk::descriptor_resource using descriptor heaps (buffer handle).
+    vk::buffer_parameters heap_params = {
+        .memory_mask = physical_device.memory_properties(
+          vk::memory_property::host_visible_bit |
+          vk::memory_property::host_coherent_bit),
+        .usage = vk::buffer_usage::descriptor_heap_bit |
+                 vk::buffer_usage::shader_device_address_bit,
+        .allocate_flags = vk::memory_allocate_flags::device_address_bit_khr,
+    };
+    vk::dyn::buffer descriptor_heap_buffer = vk::dyn::buffer(logical_device, resource_heap_size, heap_params);
+    vk::dyn::buffer sample_heap_buffer = vk::dyn::buffer(logical_device, sampler_heap_size, heap_params);
+
+    
+    // Write Descriptor Heap Samplers
+
+    std::array<vk::ext::resource_descriptor_info, 2> resource_descriptors = {
+        vk::ext::resource_descriptor_info{
+            .type = vk::descriptor_type::uniform,
+            .data = {
+                .address_range = {
+                    .address = test_ubo.get_device_address(),
+                    .size = sizeof(global_uniform),
+                },
+            },
+        },
+        vk::ext::resource_descriptor_info{
+            .type = vk::descriptor_type::sampled_only_image,
+            .data = {
+                .image = {
+                    .flags = 0,
+                    .image =texture1.image(),
+                    .layout = vk::image_layout::shader_read_only_optimal,
+                    .view_type = VK_IMAGE_VIEW_TYPE_2D,
+                    .format = VK_FORMAT_R8G8B8A8_UNORM,
+                    .components = {},
+                    .aspect_flags = vk::image_aspect_flags::color_bit,
+                    .subresource_range = {
+                        .aspect_mask = vk::image_aspect_flags::color_bit,
+                    },
+                },
+            },
+        },
+    };
+
+    // Retrieve the descriptor heap properties for what parameters are allowed on the physical device (hardware support).
+    // using heap_properties_feature = vk::feature_trait<VkPhysicalDeviceDescriptorHeapPropertiesEXT, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_HEAP_PROPERTIES_EXT>;
+    using heap_properties_feature = vk::feature_trait<
+        VkPhysicalDeviceDescriptorHeapPropertiesEXT,
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_HEAP_PROPERTIES_EXT>;
+
+    heap_properties_feature heap_properties = {VkPhysicalDeviceDescriptorHeapPropertiesEXT{}};
+    const auto props2 = physical_device.properties(
+        vk::v2::physical_device_properties{ .next_ptr = &heap_properties });
+    
+    // vk::device_features descriptor_heap_features = {
+    //     heap_properties_feature{ VkPhysicalDeviceDescriptorHeapPropertiesEXT{} },
+    // };
+    // const auto heap_properties = physical_device.properties({ descriptor_heap_features.data() });
+
+    std::vector<std::byte> staging(heap_properties.bufferDescriptorSize + heap_properties.imageDescriptorSize);
+
+    std::array<std::span<std::byte>, 2> res_slots = {
+        std::span<std::byte>(staging.data(), heap_properties.bufferDescriptorSize),
+        std::span<std::byte>(staging.data() + heap_properties.bufferDescriptorSize,
+                             heap_properties.imageDescriptorSize),
+    };
+
+    descriptor_heap_buffer.write_resource_descriptors<std::span<std::byte>>(resource_descriptors, res_slots);
+
+
 
     VkClearValue clear_color = {
         { 0.f, 0.5f, 0.5f, 1.f },

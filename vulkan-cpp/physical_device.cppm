@@ -15,7 +15,7 @@ export namespace vk {
         class physical_device {
         public:
             physical_device() =
-              delete("Not allowed constructing empty vk::physical_device");
+              delete ("Not allowed constructing empty vk::physical_device");
 
             physical_device(const VkPhysicalDevice& p_physical)
               : m_physical_device(p_physical) {}
@@ -34,6 +34,17 @@ export namespace vk {
                                               &device_properties);
 
                 return device_properties;
+            }
+
+            [[nodiscard]] VkPhysicalDeviceProperties2 properties(
+              const v2::physical_device_properties& p_properties) {
+                VkPhysicalDeviceProperties2 properties = {
+                    .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2,
+                    .pNext = p_properties.next_ptr,
+                };
+                vkGetPhysicalDeviceProperties2(m_physical_device, &properties);
+
+                return properties;
             }
 
             /**
