@@ -1457,9 +1457,10 @@ export namespace vk {
             device_group_bit = VK_DEPENDENCY_DEVICE_GROUP_BIT,
             view_local_bit = VK_DEPENDENCY_VIEW_LOCAL_BIT,
             feedback_loop_bit_ext = VK_DEPENDENCY_FEEDBACK_LOOP_BIT_EXT,
-            queue_family_ownership_transfer_use_all_stages_bit =
-              VK_DEPENDENCY_QUEUE_FAMILY_OWNERSHIP_TRANSFER_USE_ALL_STAGES_BIT_KHR,
-            asymmetric_event_bit_khr = VK_DEPENDENCY_ASYMMETRIC_EVENT_BIT_KHR,
+            // queue_family_ownership_transfer_use_all_stages_bit =
+            //   VK_DEPENDENCY_QUEUE_FAMILY_OWNERSHIP_TRANSFER_USE_ALL_STAGES_BIT_KHR,
+            // asymmetric_event_bit_khr =
+            // VK_DEPENDENCY_ASYMMETRIC_EVENT_BIT_KHR,
         };
 
         // These are the new flags that are part of the Vulkan 1.3+
