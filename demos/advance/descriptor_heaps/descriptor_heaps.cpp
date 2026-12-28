@@ -436,15 +436,7 @@ main() {
 
     vk::device logical_device(physical_device, logical_device_params);
 
-    // Retrieve the descriptor heap properties for what parameters are allowed
-    // on the physical device (hardware support). using heap_properties_feature
-    // = vk::feature_trait<VkPhysicalDeviceDescriptorHeapPropertiesEXT,
-    // VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_HEAP_PROPERTIES_EXT>;
-    using heap_properties_feature = vk::feature_trait<
-      VkPhysicalDeviceDescriptorHeapPropertiesEXT,
-      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_HEAP_PROPERTIES_EXT>;
-
-    heap_properties_feature heap_properties = {
+    vk::heap_properties_feature heap_properties = {
         VkPhysicalDeviceDescriptorHeapPropertiesEXT{}
     };
 
@@ -533,8 +525,6 @@ main() {
     std::array<float, 4> color = { 0.f, 0.5f, 0.5f, 1.f };
 
     // Enable for descriptor heaps
-    const VkDeviceSize image_size = std::max<VkDeviceSize>(heap_properties.imageDescriptorSize, 32);
-    // const uint64_t image_descriptor_size = static_cast<uint64_t>(image_size);
     const uint64_t image_descriptor_size = 32;
 
     uint64_t imageHeapOffset = 0;
@@ -615,38 +605,6 @@ main() {
     };
     geometry_resource.vertex_attributes(attributes);
 
-    std::vector<vk::descriptor_entry> entries_set1 = {
-        vk::descriptor_entry{
-            // layout (set = 0, binding = 1) uniform sampler2D textures[];
-            .type = vk::descriptor_type::combined_image_sampler,
-            .binding_point = {
-                .binding = 1,
-                .stage = vk::shader_stage::fragment,
-            },
-            .descriptor_count = 1,
-            .flags = vk::descriptor_bind_flags::partially_bound_bit |
-                     vk::descriptor_bind_flags::variable_descriptor_count_bit |
-                     vk::descriptor_bind_flags::update_after_bind,
-        }
-    };
-
-    uint32_t max_descriptor = 1;
-    vk::descriptor_layout set1_layout = {
-        .slot = 0,               // indicate specific descriptor slot 0
-        .max_sets = image_count, // max descriptors to allocate
-        .entries = entries_set1, // descriptor layout entries description
-        .descriptor_counts = std::span<const uint32_t>(&max_descriptor, 1),
-    };
-
-    vk::descriptor_resource set1_resource(
-      logical_device,
-      set1_layout,
-      vk::descriptor_layout_flags::update_after_bind_pool);
-
-    std::array<VkDescriptorSetLayout, 1> layouts = {
-        set1_resource.layout(),
-    };
-
     std::array<vk::color_blend_attachment_state, 1> color_blend_attachments = {
         vk::color_blend_attachment_state{},
     };
@@ -675,7 +633,6 @@ main() {
         .shader_modules = geometry_resource.handles(),
         .vertex_attributes = geometry_resource.vertex_attributes(),
         .vertex_bind_attributes = geometry_resource.vertex_bind_attributes(),
-        // .descriptor_layouts = layouts, // not needed when using descriptor heaps
         .color_blend = {
             .attachments = color_blend_attachments,
         },
@@ -707,24 +664,6 @@ main() {
       &img,
       physical_device.memory_properties(vk::memory_property::host_visible_bit |
                                         vk::memory_property::host_cached_bit));
-
-    // Setting the texture sampler/image view to descriptor resource
-    std::array<vk::write_image, 1> samplers = {
-        vk::write_image{
-          .sampler = texture1.image().sampler(),
-          .view = texture1.image().image_view(),
-          .layout = vk::image_layout::shader_read_only_optimal,
-        },
-    };
-
-    std::array<vk::write_image_descriptor, 1> set1_samples = {
-        vk::write_image_descriptor{
-          .dst_binding = 1,
-          .sample_images = samplers,
-        }
-    };
-
-    // set1_resource.update({}, set1_samples);
 
     const VkDeviceSize resource_heap_size = 64 * 1024;
     const VkDeviceSize sampler_heap_size = 16 * 1024;
@@ -770,17 +709,7 @@ main() {
 
     // Write Descriptor Heap Resources
     std::array<vk::ext::resource_descriptor_info, 1> resource_descriptors = {
-        // vk::ext::resource_descriptor_info{
-        //     .type = vk::descriptor_type::uniform,
-        //     .data = {
-        //         .address_range = {
-        //             .address = test_ubo.get_device_address(),
-        //             .size = sizeof(global_uniform),
-        //         },
-        //     },
-        // },
         vk::ext::resource_descriptor_info{
-            // .type = vk::descriptor_type::combined_image_sampler,
             .type = vk::descriptor_type::sampled_only_image,
             .data = {
                 .image = {
@@ -829,9 +758,6 @@ main() {
         // Because dynamic rendering does not automatically handle layout
         // transitions These memory barriers set the color and depth images for
         // the output
-
-        // pipeline barrier for color attachment to transition from undefined to
-        // color optimal layout
         vk::v2::image_memory_barrier color_memory_barrier = {
             .image = swapchain_images[current_frame],
             .src_stage_mask  = vk::v2::pipeline_stage_flags::top_of_pipe,
@@ -958,32 +884,8 @@ main() {
             .texture_index = 0,
             .global_ubo_addr = ubo_address,
         };
-        // main_graphics_pipeline.push_constant<push_constant_data>(
-        //   current, push, stage, 0);
-
-        // auto vkCmdPushDataEXT = reinterpret_cast<PFN_vkCmdPushDataEXT>(
-        //     vkGetDeviceProcAddr(logical_device, "vkCmdPushDataEXT"));
-
-        // VkPushDataInfoEXT push_data_info{
-        //     .sType = VK_STRUCTURE_TYPE_PUSH_DATA_INFO_EXT,
-        //     .pNext = nullptr,
-        //     .offset = 0,
-        //     .data = {
-        //         .address = &push,
-        //         .size = sizeof(push),
-        //     },
-        // };
-
-        // if (vkCmdPushDataEXT) {
-        //     vkCmdPushDataEXT(current, &push_data_info);
-        // }
 
         current.push_data<push_constant_data>(push);
-
-        // const VkDescriptorSet set1 = set1_resource;
-        // current.bind_descriptors(main_graphics_pipeline.layout(),
-        //                          VK_PIPELINE_BIND_POINT_GRAPHICS,
-        //                          std::span<const VkDescriptorSet>(&set1, 1));
 
         const uint64_t res_size = descriptor_heap_buffer.size_bytes();
         vk::ext::heap_info res_bind_heap = {
@@ -1040,7 +942,6 @@ main() {
     main_swapchain.destruct();
 
     texture1.destruct();
-    set1_resource.destruct();
     test_ubo.reset();
     descriptor_heap_buffer.reset();
     sample_heap_buffer.reset();
