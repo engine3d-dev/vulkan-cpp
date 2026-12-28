@@ -5,7 +5,7 @@ This demo will be used to show how to use vulkan-cpp API's to use Vulkan descrip
 Descriptor heaps were designed to rethink how the descriptor system would work and to remove the need for descriptor sets, pools, and `vkAllocateDescriptorSet` calls. To treat them more as memory to the resources that are 1:1 to the corresponding resources defined in the shaders.
 
 > [!IMPORTANT]
-> `VK_KHR_descriptor_heap` is EXPERIMENTAL (vk::ext::), the wrapper, API, and cross-vendor support may still shift.
+> `VK_KHR_descriptor_heap` is EXPERIMENTAL (`vk::ext::`), the wrapper, API, and cross-vendor support may still shift.
 
 ## Enable Logical Device Extension
 
