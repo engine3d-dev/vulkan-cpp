@@ -46,7 +46,8 @@ export namespace vk {
                            m_device, &pool_ci, nullptr, &m_command_pool),
                          "vkCreateCommandPool");
 
-                vkCmdPushDataEXT = reinterpret_cast<PFN_vkCmdPushDataEXT>(vkGetDeviceProcAddr(m_device, "vkCmdPushDataEXT"));
+                vkCmdPushDataEXT = reinterpret_cast<PFN_vkCmdPushDataEXT>(
+                  vkGetDeviceProcAddr(m_device, "vkCmdPushDataEXT"));
 
                 VkCommandBufferAllocateInfo command_buffer_alloc_info = {
                     .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
@@ -529,7 +530,7 @@ export namespace vk {
 
             void bind_resource_heap(const ext::heap_info& p_heap_info) {
                 auto vkCmdBindResourceHeapEXT =
-                reinterpret_cast<PFN_vkCmdBindResourceHeapEXT>(
+                  reinterpret_cast<PFN_vkCmdBindResourceHeapEXT>(
                     vkGetDeviceProcAddr(m_device, "vkCmdBindResourceHeapEXT"));
 
                 if (!vkCmdBindResourceHeapEXT) {
@@ -551,7 +552,7 @@ export namespace vk {
 
             void bind_sampler_heap(const ext::heap_info& p_heap_info) {
                 auto vkCmdBindSamplerHeapEXT =
-                reinterpret_cast<PFN_vkCmdBindSamplerHeapEXT>(
+                  reinterpret_cast<PFN_vkCmdBindSamplerHeapEXT>(
                     vkGetDeviceProcAddr(m_device, "vkCmdBindSamplerHeapEXT"));
 
                 if (!vkCmdBindSamplerHeapEXT) {
@@ -850,13 +851,12 @@ export namespace vk {
                   write_descriptors.data());
             }
 
-
             template<typename T>
             void push_data(const T& p_data, uint32_t p_offset = 0) {
-                if(!vkCmdPushDataEXT) {
+                if (!vkCmdPushDataEXT) {
                     return;
                 }
-                
+
                 VkPushDataInfoEXT push_data_info = {
                     .sType = VK_STRUCTURE_TYPE_PUSH_DATA_INFO_EXT,
                     .pNext = nullptr,

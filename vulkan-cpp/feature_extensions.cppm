@@ -83,6 +83,12 @@ export namespace vk {
           VkPhysicalDeviceDescriptorHeapFeaturesEXT,
           VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_HEAP_FEATURES_EXT>;
 
+        // Retrieve the descriptor heap properties for what parameters are
+        // allowed on the physical device (hardware support).
+        using heap_properties_feature = vk::feature_trait<
+          VkPhysicalDeviceDescriptorHeapPropertiesEXT,
+          VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_HEAP_PROPERTIES_EXT>;
+
         //! @brief Modernized Vulkan feature that reduces state managing for
         //! renderpasses + framebuffers
         using dynamic_rendering_feature = feature_trait<
