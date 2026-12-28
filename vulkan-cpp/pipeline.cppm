@@ -623,8 +623,8 @@ export namespace vk {
 
         private:
             VkDevice m_device = nullptr;
-            VkPipelineLayout m_pipeline_layout;
-            VkPipeline m_pipeline = nullptr;
+            VkPipelineLayout m_pipeline_layout = VK_NULL_HANDLE;
+            VkPipeline m_pipeline = VK_NULL_HANDLE;
         };
     };
 };

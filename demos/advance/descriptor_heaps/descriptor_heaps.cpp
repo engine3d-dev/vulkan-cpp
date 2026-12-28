@@ -821,13 +821,10 @@ main() {
         },
     };
 
-    std::vector<std::byte> staging(heap_properties.bufferDescriptorSize +
-                                   image_descriptor_size);
+    std::vector<std::byte> staging(image_descriptor_size);
 
     std::array<std::span<std::byte>, 1> res_slots = {
-        std::span<std::byte>(staging.data() +
-                               heap_properties.bufferDescriptorSize,
-                             image_descriptor_size),
+        std::span<std::byte>(staging.data(), image_descriptor_size),
     };
 
     descriptor_heap_buffer.write_resource_descriptors<std::span<std::byte>>(
@@ -983,8 +980,25 @@ main() {
             .texture_index = 0,
             .global_ubo_addr = ubo_address,
         };
-        main_graphics_pipeline.push_constant<push_constant_data>(
-          current, push, stage, 0);
+        // main_graphics_pipeline.push_constant<push_constant_data>(
+        //   current, push, stage, 0);
+
+        auto vkCmdPushDataEXT = reinterpret_cast<PFN_vkCmdPushDataEXT>(
+            vkGetDeviceProcAddr(logical_device, "vkCmdPushDataEXT"));
+
+        VkPushDataInfoEXT push_data_info{
+            .sType = VK_STRUCTURE_TYPE_PUSH_DATA_INFO_EXT,
+            .pNext = nullptr,
+            .offset = 0,
+            .data = {
+                .address = &push,
+                .size = sizeof(push),
+            },
+        };
+
+        if (vkCmdPushDataEXT) {
+            vkCmdPushDataEXT(current, &push_data_info);
+        }
 
         // const VkDescriptorSet set1 = set1_resource;
         // current.bind_descriptors(main_graphics_pipeline.layout(),

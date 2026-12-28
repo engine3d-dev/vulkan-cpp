@@ -76,9 +76,24 @@ export namespace vk {
 
         template<typename T>
         ext::host_address_range to_host_range(std::span<const T> p_data) {
-            return ext::host_address_range{
-                .address = const_cast<void*>(static_cast<const void*>(p_data.data())),
+            .return ext::host_address_range{
+                .address =
+                  const_cast<void*>(static_cast<const void*>(p_data.data())),
                 .size = p_data.size_bytes(),
+            };
+        }
+
+        template<typename Byte>
+            requires(std::is_same_v<std::remove_cv_t<Byte>, std::byte>)
+        ext::host_address_range to_host_range(
+          std::span<const std::span<Byte>> p_slots) {
+            if (p_slots.empty()) {
+                return {};
+            }
+            const auto& slot = p_slots.front();
+            return ext::host_address_range{
+                .address = static_cast<void*>(slot.data()),
+                .size = slot.size_bytes(),
             };
         }
 
