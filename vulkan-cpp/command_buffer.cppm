@@ -528,6 +528,14 @@ export namespace vk {
                   p_dynamic_offsets.data());
             }
 
+            /**
+             * @brief Attaches the resource descriptor heap to the current
+             * command buffer.
+             *
+             * @param p_heap_info is the heap address range and optional reserve
+             * parameters for the tail/region used internally by the driver.
+             *
+             */
             void bind_resource_heap(const ext::heap_info& p_heap_info) {
                 auto vkCmdBindResourceHeapEXT =
                   reinterpret_cast<PFN_vkCmdBindResourceHeapEXT>(
@@ -550,6 +558,13 @@ export namespace vk {
                 vkCmdBindResourceHeapEXT(m_command_buffer, &bind_resource);
             }
 
+            /**
+             * @brief Attaches sampler descriptors heap to the current command
+             * buffer.
+             *
+             * @param p_heap_info is the samplers and reserved parameters.
+             *
+             */
             void bind_sampler_heap(const ext::heap_info& p_heap_info) {
                 auto vkCmdBindSamplerHeapEXT =
                   reinterpret_cast<PFN_vkCmdBindSamplerHeapEXT>(
@@ -851,6 +866,17 @@ export namespace vk {
                   write_descriptors.data());
             }
 
+            /**
+             * @brief Sends small and constantly updated streams of data
+             * directly into the command buffer for shaders to read.
+             *
+             * @tparam T is the type of the data whose raw bytes are captured
+             * during the command recording.
+             * @param p_data is the small data the shaders will read for the
+             * upcoming draw/dispatch.
+             * @param p_offset is the offset inside of the push_data region
+             * where this data may start at.
+             */
             template<typename T>
             void push_data(const T& p_data, uint32_t p_offset = 0) {
                 if (!vkCmdPushDataEXT) {

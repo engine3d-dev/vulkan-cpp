@@ -548,9 +548,10 @@ main() {
         },
     };
 
-    vk::ext::shader_descriptor_and_binding_mapping_info descriptor_and_binding_mappings = {
-        .mappings = set_and_binding_mappings,
-    };
+    vk::ext::shader_descriptor_and_binding_mapping_info
+      descriptor_and_binding_mappings = {
+          .mappings = set_and_binding_mappings,
+      };
 
     // Loading graphics pipeline
     std::array<vk::shader_source, 2> shader_sources = {
@@ -681,7 +682,7 @@ main() {
       vk::dyn::buffer(logical_device, resource_heap_size, heap_params);
     vk::dyn::buffer sample_heap_buffer =
       vk::dyn::buffer(logical_device, sampler_heap_size, heap_params);
-    
+
     const auto props2 = physical_device.properties(
       vk::v2::physical_device_properties{ .next_ptr = &heap_properties });
 
@@ -700,8 +701,8 @@ main() {
 
     std::array<vk::ext::host_address_range, 1> sampler_ranges = {
         vk::ext::host_address_range{
-            .address = nullptr,
-            .size    = heap_properties.samplerDescriptorSize,
+          .address = nullptr,
+          .size = heap_properties.samplerDescriptorSize,
         },
     };
 
@@ -736,7 +737,7 @@ main() {
 
     descriptor_heap_buffer.write_resource_descriptors<std::span<std::byte>>(
       resource_descriptors, res_slots);
-    
+
     descriptor_heap_buffer.transfer<std::byte>(staging, 0);
 
     VkClearValue clear_color = {

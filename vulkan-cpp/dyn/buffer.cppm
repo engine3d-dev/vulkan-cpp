@@ -145,6 +145,32 @@ export namespace vk::dyn {
             m_device.unmap_memory(m_device_memory);
         }
 
+        /**
+         * @brief Writes resource descriptors into the host destination range.
+         *
+         * For descriptor heapn operations, where shader read descriptors from
+         * heap allocations rather then through traditional descriptor sets.
+         *
+         * Allowing to materialize images, texel buffers, and raw address ranges
+         * into pre-allocated slots under one single driver call.
+         *
+         * Mapping out the resources to various slots on the host-specified
+         * heap.
+         *
+         * @param T is the destination slot range type to be convertible to a
+         * host address range.
+         * @param p_infos is the logical parameters translation that describes
+         * what the GPU should bind (sampler/storage/input images), texel
+         * buffers, device addresses, etc.
+         *
+         * [Inputs]         [EXT Write]      [Host Heap]    [GPU]
+         * +------------+   +-----------+    +-----------+  +------+
+         * | p_infos    |-->| Pack      |    | [slot 0]  |->| Draw |
+         * | p_dst_     |-->| bytes     |--->| [slot 1]  |  | /    |
+         * |  ranges    |   | at ptr+sz |    | [slot N]  |  | Disp |
+         * +------------+   +-----------+    +-----------+  +------+
+         *
+         */
         template<typename T>
         void write_resource_descriptors(
           std::span<const ext::resource_descriptor_info> p_infos,
@@ -174,16 +200,15 @@ export namespace vk::dyn {
             texel_descriptor_infos.reserve(p_infos.size());
             device_address_ranges.reserve(p_infos.size());
 
-            for(size_t i = 0; i < p_infos.size(); i++) {
+            for (size_t i = 0; i < p_infos.size(); i++) {
                 const auto& resource_info = p_infos[i];
                 const auto data = resource_info.data;
                 VkResourceDescriptorDataEXT res_data = {};
 
                 switch (resource_info.type) {
-                case vk::descriptor_type::sampled_only_image:
-                case vk::descriptor_type::storage_image:
-                case vk::descriptor_type::input_attachment:
-                    {
+                    case vk::descriptor_type::sampled_only_image:
+                    case vk::descriptor_type::storage_image:
+                    case vk::descriptor_type::input_attachment: {
                         const size_t view_idx = image_view_create_infos.size();
                         const size_t img_idx = image_descriptor_infos.size();
 
@@ -223,11 +248,9 @@ export namespace vk::dyn {
                         image_descriptor_infos.emplace_back(image_desc_info);
 
                         res_data.pImage = &image_descriptor_infos[img_idx];
-                    }
-                    break;
-                case vk::descriptor_type::uniform_texel_buffer:
-                case vk::descriptor_type::storage_texel_buffer:
-                    {
+                    } break;
+                    case vk::descriptor_type::uniform_texel_buffer:
+                    case vk::descriptor_type::storage_texel_buffer: {
                         const size_t texel_idx = texel_descriptor_infos.size();
                         VkDeviceAddressRangeEXT texel_range = {
                             .address = data.texel_buffer.address_range.address,
@@ -241,26 +264,28 @@ export namespace vk::dyn {
                             .format = data.texel_buffer.format,
                             .addressRange = texel_range,
                         };
-                        texel_descriptor_infos.emplace_back(texel_buffer_desc_info);
-                        res_data.pTexelBuffer = &texel_descriptor_infos[texel_idx];
-                    }
-                    break;
-                default:
-                    const size_t addr_idx = device_address_ranges.size();
-                    VkDeviceAddressRangeEXT device_range = {
-                        .address = data.address_range.address,
-                        .size = data.address_range.size,
-                    };
-                    device_address_ranges.emplace_back(device_range);
-                    res_data.pAddressRange = &device_address_ranges[addr_idx];
-                    break;
+                        texel_descriptor_infos.emplace_back(
+                          texel_buffer_desc_info);
+                        res_data.pTexelBuffer =
+                          &texel_descriptor_infos[texel_idx];
+                    } break;
+                    default:
+                        const size_t addr_idx = device_address_ranges.size();
+                        VkDeviceAddressRangeEXT device_range = {
+                            .address = data.address_range.address,
+                            .size = data.address_range.size,
+                        };
+                        device_address_ranges.emplace_back(device_range);
+                        res_data.pAddressRange =
+                          &device_address_ranges[addr_idx];
+                        break;
                 }
 
                 descriptors_infos.emplace_back(VkResourceDescriptorInfoEXT{
-                    .sType = VK_STRUCTURE_TYPE_RESOURCE_DESCRIPTOR_INFO_EXT,
-                    .pNext = nullptr,
-                    .type = static_cast<VkDescriptorType>(resource_info.type),
-                    .data = res_data,
+                  .sType = VK_STRUCTURE_TYPE_RESOURCE_DESCRIPTOR_INFO_EXT,
+                  .pNext = nullptr,
+                  .type = static_cast<VkDescriptorType>(resource_info.type),
+                  .data = res_data,
                 });
             }
 
@@ -284,6 +309,31 @@ export namespace vk::dyn {
               host_address_ranges.data());
         }
 
+        /**
+         * @brief Packs sampler filtering/warpping settings directly to
+         * CPU-mapped heap slots.
+         *
+         * Samplesr are how we specify the detail, compression, and edges of a
+         * given texture. Instead of binding sampler through traditional
+         * descriptor sets, this maps the heap memory, writing the raw sampler
+         * bytes into a single batch call.
+         *
+         * @param p_samplers are the desired filtering parameters on a given
+         * texture and modes for wrapping the edges; encoded via descriptor
+         * bytes.
+         * @param p_ranges are the targeted slots for each sampler; if a range's
+         * address or size is zero, it falls back to the mapped heap's base and
+         * full mapped size.
+         *
+         * [Inputs]                 [Write]          [Mapped Heap]     [GPU]
+         * +---------------+    +---------------+    +-----------+     +------+
+         * | p_samplers    |--->| Encode bytes  |    | [slot 0]  |     | Draw |
+         * |  (lens rules) |    |  (ptr + size) |--->| [slot 1]  |====>| /    |
+         * | p_ranges      |--->|  (or mapped   |    | [slot N]  |     | Disp |
+         * |  (slot/fallback)    |   fallback)   |    +-----------+     +------+
+         * +---------------+    +---------------+    (map/unmap)        (reads)
+         *
+         */
         void write_sampler_descriptors(
           std::span<const sampler_info> p_samplers,
           std::span<const ext::host_address_range> p_ranges) {
