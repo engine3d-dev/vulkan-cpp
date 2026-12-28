@@ -43,8 +43,12 @@ export namespace vk {
                 // <index, mappings>
                 std::unordered_map<uint32_t, std::vector<VkDescriptorSetAndBindingMappingEXT>> descriptor_and_binding_mappings_lookup;
 
-                std::vector<VkShaderDescriptorSetAndBindingMappingInfoEXT> descriptor_mapping_infos;
-                descriptor_mapping_infos.reserve(p_sources.size());
+                std::vector<VkShaderDescriptorSetAndBindingMappingInfoEXT> descriptor_mapping_infos(p_sources.size(), VkShaderDescriptorSetAndBindingMappingInfoEXT{
+                    .sType = VK_STRUCTURE_TYPE_SHADER_DESCRIPTOR_SET_AND_BINDING_MAPPING_INFO_EXT,
+                    .pNext = nullptr,
+                    .mappingCount = 0,
+                    .pMappings = nullptr,
+                });
 
                 for(size_t i = 0; i < p_sources.size(); i++) {
                     // Skip if next_ptr wasnt assigned
@@ -80,13 +84,12 @@ export namespace vk {
                        descriptor_and_binding_mappings_lookup[i].emplace_back(set_and_mappings);
                     }
 
-                    VkShaderDescriptorSetAndBindingMappingInfoEXT descriptor_and_binding_mappings_info = {
+                    descriptor_mapping_infos[i] = {
                         .sType = VK_STRUCTURE_TYPE_SHADER_DESCRIPTOR_SET_AND_BINDING_MAPPING_INFO_EXT,
                         .mappingCount = static_cast<uint32_t>(descriptor_and_binding_mappings_lookup[i].size()),
-                        .pMappings = descriptor_and_binding_mappings_lookup[i].data()
+                        .pMappings = descriptor_and_binding_mappings_lookup[i].empty() ? nullptr : descriptor_and_binding_mappings_lookup[i].data(),
                     };
 
-                    descriptor_mapping_infos.emplace_back(descriptor_and_binding_mappings_info);
                 }
 
                 for (size_t i = 0; i < p_sources.size(); i++) {
