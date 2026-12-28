@@ -47,6 +47,11 @@ export namespace vk {
                 descriptor_mapping_infos.reserve(p_sources.size());
 
                 for(size_t i = 0; i < p_sources.size(); i++) {
+                    // Skip if next_ptr wasnt assigned
+                    if(p_sources[i].next_ptr == nullptr) {
+                        continue;
+                    }
+
                     void* ptr = p_sources[i].next_ptr;
                     ext::shader_descriptor_and_binding_mapping_info* mapping_info_ptr = static_cast<ext::shader_descriptor_and_binding_mapping_info*>(ptr);
                     descriptor_and_binding_mappings_lookup[i].reserve(mapping_info_ptr->mappings.size());
@@ -111,8 +116,7 @@ export namespace vk {
                                            &m_shader_module_handlers[i].module),
                       "vkCreateShaderModule");
                     m_shader_module_handlers[i].stage = shader_src.stage;
-                    // m_shader_module_handlers[i].next_ptr = &descriptor_and_binding_mappings_info;
-                    m_shader_module_handlers[i].next_ptr = &descriptor_mapping_infos[i];
+                    m_shader_module_handlers[i].next_ptr = (shader_src.next_ptr != nullptr) ? &descriptor_mapping_infos[i] : nullptr;
                 }
 
                 m_is_resource_valid = true;
