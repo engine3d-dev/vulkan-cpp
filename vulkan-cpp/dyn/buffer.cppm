@@ -164,15 +164,29 @@ export namespace vk::dyn {
             std::vector<VkHostAddressRangeEXT> host_address_ranges;
             host_address_ranges.reserve(p_dst_ranges.size());
 
-            for (const auto& resource_info : p_infos) {
+            std::vector<VkImageViewCreateInfo> image_view_create_infos;
+            std::vector<VkImageDescriptorInfoEXT> image_descriptor_infos;
+            std::vector<VkTexelBufferDescriptorInfoEXT> texel_descriptor_infos;
+            std::vector<VkDeviceAddressRangeEXT> device_address_ranges;
 
+            image_view_create_infos.reserve(p_infos.size());
+            image_descriptor_infos.reserve(p_infos.size());
+            texel_descriptor_infos.reserve(p_infos.size());
+            device_address_ranges.reserve(p_infos.size());
+
+            for(size_t i = 0; i < p_infos.size(); i++) {
+                const auto& resource_info = p_infos[i];
                 const auto data = resource_info.data;
                 VkResourceDescriptorDataEXT res_data = {};
+
                 switch (resource_info.type) {
-                    case vk::descriptor_type::sampled_only_image:
-                    case vk::descriptor_type::storage_image:
-                    case vk::descriptor_type::input_attachment: {
-                        // 0.) Set ImageViewCreateInfo
+                case vk::descriptor_type::sampled_only_image:
+                case vk::descriptor_type::storage_image:
+                case vk::descriptor_type::input_attachment:
+                    {
+                        const size_t view_idx = image_view_create_infos.size();
+                        const size_t img_idx = image_descriptor_infos.size();
+
                         VkImageViewCreateInfo image_view_ci = {
                             .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
                             .pNext = nullptr,
@@ -195,19 +209,26 @@ export namespace vk::dyn {
                             },
                         };
 
+                        image_view_create_infos.emplace_back(image_view_ci);
+
                         VkImageDescriptorInfoEXT image_desc_info = {
                             .sType =
                               VK_STRUCTURE_TYPE_IMAGE_DESCRIPTOR_INFO_EXT,
                             .pNext = nullptr,
-                            .pView = &image_view_ci,
+                            .pView = &image_view_create_infos[view_idx],
                             .layout =
                               static_cast<VkImageLayout>(data.image.layout),
                         };
 
-                        res_data.pImage = &image_desc_info;
-                    } break;
-                    case vk::descriptor_type::uniform_texel_buffer:
-                    case vk::descriptor_type::storage_texel_buffer: {
+                        image_descriptor_infos.emplace_back(image_desc_info);
+
+                        res_data.pImage = &image_descriptor_infos[img_idx];
+                    }
+                    break;
+                case vk::descriptor_type::uniform_texel_buffer:
+                case vk::descriptor_type::storage_texel_buffer:
+                    {
+                        const size_t texel_idx = texel_descriptor_infos.size();
                         VkDeviceAddressRangeEXT texel_range = {
                             .address = data.texel_buffer.address_range.address,
                             .size = data.texel_buffer.address_range.size,
@@ -220,24 +241,27 @@ export namespace vk::dyn {
                             .format = data.texel_buffer.format,
                             .addressRange = texel_range,
                         };
-                        res_data.pTexelBuffer = &texel_buffer_desc_info;
+                        texel_descriptor_infos.emplace_back(texel_buffer_desc_info);
+                        res_data.pTexelBuffer = &texel_descriptor_infos[texel_idx];
                     }
-                    default:
-                        VkDeviceAddressRangeEXT device_range = {
-                            .address = data.address_range.address,
-                            .size = data.address_range.size,
-                        };
-                        res_data.pAddressRange = &device_range;
-                        break;
+                    break;
+                default:
+                    const size_t addr_idx = device_address_ranges.size();
+                    VkDeviceAddressRangeEXT device_range = {
+                        .address = data.address_range.address,
+                        .size = data.address_range.size,
+                    };
+                    device_address_ranges.emplace_back(device_range);
+                    res_data.pAddressRange = &device_address_ranges[addr_idx];
+                    break;
                 }
 
-                VkResourceDescriptorInfoEXT res_info = {
+                descriptors_infos.emplace_back(VkResourceDescriptorInfoEXT{
                     .sType = VK_STRUCTURE_TYPE_RESOURCE_DESCRIPTOR_INFO_EXT,
+                    .pNext = nullptr,
                     .type = static_cast<VkDescriptorType>(resource_info.type),
                     .data = res_data,
-                };
-
-                descriptors_infos.emplace_back(res_info);
+                });
             }
 
             int i = 0;

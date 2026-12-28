@@ -24,6 +24,7 @@ import vk;
 #include <glm/gtx/hash.hpp>
 #include <expected>
 #include <ranges>
+#include <algorithm>
 
 #include <tiny_obj_loader.h>
 
@@ -532,18 +533,26 @@ main() {
     std::array<float, 4> color = { 0.f, 0.5f, 0.5f, 1.f };
 
     // Enable for descriptor heaps
+    const VkDeviceSize image_size = std::max<VkDeviceSize>(heap_properties.imageDescriptorSize, 32);
+    // const uint64_t image_descriptor_size = static_cast<uint64_t>(image_size);
+    const uint64_t image_descriptor_size = 32;
+
     uint64_t imageHeapOffset = 0;
     uint64_t samplerHeapOffset = 0;
     std::array<vk::ext::shader_descriptor_and_binding_mapping, 1> set_and_binding_mappings = {
+        // layout(set = 0, binding = 1) uniform sampler2D textures_array[];
         vk::ext::shader_descriptor_and_binding_mapping{
             .descriptor_set = 0,
-            .first_binding = 0,
+            .first_binding = 1,
             .binding_count = 1,
             .resource_mask = vk::ext::spirv_resource_flags::combined_sampled_image_bit,
             .source = vk::ext::descriptor_mapping_source::heap_with_constant_offset,
             .source_data = {
                 .constant_offset = {
-                    .heap_array_stride = static_cast<uint32_t>(heap_properties.bufferDescriptorSize),
+                    .heap_offset = static_cast<uint32_t>(imageHeapOffset),
+                    .heap_array_stride = static_cast<uint32_t>(image_descriptor_size),
+                    .sampler_heap_offset = static_cast<uint32_t>(samplerHeapOffset),
+                    .sampler_heap_array_stride = static_cast<uint32_t>(heap_properties.samplerDescriptorSize),
                 },
             },
         },
@@ -782,16 +791,16 @@ main() {
     sample_heap_buffer.write_sampler_descriptors(sampler_infos, sampler_ranges);
 
     // Write Descriptor Heap Resources
-    std::array<vk::ext::resource_descriptor_info, 2> resource_descriptors = {
-        vk::ext::resource_descriptor_info{
-            .type = vk::descriptor_type::uniform,
-            .data = {
-                .address_range = {
-                    .address = test_ubo.get_device_address(),
-                    .size = sizeof(global_uniform),
-                },
-            },
-        },
+    std::array<vk::ext::resource_descriptor_info, 1> resource_descriptors = {
+        // vk::ext::resource_descriptor_info{
+        //     .type = vk::descriptor_type::uniform,
+        //     .data = {
+        //         .address_range = {
+        //             .address = test_ubo.get_device_address(),
+        //             .size = sizeof(global_uniform),
+        //         },
+        //     },
+        // },
         vk::ext::resource_descriptor_info{
             // .type = vk::descriptor_type::combined_image_sampler,
             .type = vk::descriptor_type::sampled_only_image,
@@ -813,18 +822,18 @@ main() {
     };
 
     std::vector<std::byte> staging(heap_properties.bufferDescriptorSize +
-                                   heap_properties.imageDescriptorSize);
+                                   image_descriptor_size);
 
-    std::array<std::span<std::byte>, 2> res_slots = {
-        std::span<std::byte>(staging.data(),
-                             heap_properties.bufferDescriptorSize),
+    std::array<std::span<std::byte>, 1> res_slots = {
         std::span<std::byte>(staging.data() +
                                heap_properties.bufferDescriptorSize,
-                             heap_properties.imageDescriptorSize),
+                             image_descriptor_size),
     };
 
     descriptor_heap_buffer.write_resource_descriptors<std::span<std::byte>>(
       resource_descriptors, res_slots);
+    
+    descriptor_heap_buffer.transfer<std::byte>(staging, 0);
 
     VkClearValue clear_color = {
         { 0.f, 0.5f, 0.5f, 1.f },
