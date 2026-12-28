@@ -14,8 +14,7 @@ export namespace vk {
     inline namespace v6 {
         class physical_device {
         public:
-            physical_device() =
-              delete ("Not allowed constructing empty vk::physical_device");
+            physical_device() = delete;
 
             physical_device(const VkPhysicalDevice& p_physical)
               : m_physical_device(p_physical) {}
