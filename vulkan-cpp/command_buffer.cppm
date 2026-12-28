@@ -525,6 +525,50 @@ export namespace vk {
                   p_dynamic_offsets.data());
             }
 
+            void bind_resource_heap(const ext::heap_info& p_heap_info) {
+                auto vkCmdBindResourceHeapEXT =
+                reinterpret_cast<PFN_vkCmdBindResourceHeapEXT>(
+                    vkGetDeviceProcAddr(m_device, "vkCmdBindResourceHeapEXT"));
+
+                if (!vkCmdBindResourceHeapEXT) {
+                    return;
+                }
+
+                VkBindHeapInfoEXT bind_resource = {
+                    .sType = VK_STRUCTURE_TYPE_BIND_HEAP_INFO_EXT,
+                    .heapRange = {
+                        .address = p_heap_info.heap_range.address,
+                        .size = p_heap_info.heap_range.size,
+                    },
+                    .reservedRangeOffset = p_heap_info.reserve_range_offset,
+                    .reservedRangeSize = p_heap_info.reserve_range_size,
+                };
+
+                vkCmdBindResourceHeapEXT(m_command_buffer, &bind_resource);
+            }
+
+            void bind_sampler_heap(const ext::heap_info& p_heap_info) {
+                auto vkCmdBindSamplerHeapEXT =
+                reinterpret_cast<PFN_vkCmdBindSamplerHeapEXT>(
+                    vkGetDeviceProcAddr(m_device, "vkCmdBindSamplerHeapEXT"));
+
+                if (!vkCmdBindSamplerHeapEXT) {
+                    return;
+                }
+
+                VkBindHeapInfoEXT bind_sampler = {
+                    .sType = VK_STRUCTURE_TYPE_BIND_HEAP_INFO_EXT,
+                    .heapRange = {
+                        .address = p_heap_info.heap_range.address,
+                        .size = p_heap_info.heap_range.size,
+                    },
+                    .reservedRangeOffset = p_heap_info.reserve_range_offset,
+                    .reservedRangeSize = p_heap_info.reserve_range_size,
+                };
+
+                vkCmdBindSamplerHeapEXT(m_command_buffer, &bind_sampler);
+            }
+
             /**
              * @brief Dispatch compute work items.
              *

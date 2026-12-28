@@ -152,10 +152,9 @@ export namespace vk::dyn {
 
             auto vkWriteResourceDescriptorsEXT =
               reinterpret_cast<PFN_vkWriteResourceDescriptorsEXT>(
-                vkGetDeviceProcAddr(m_device,
-                                       "vkWriteResourceDescriptorsEXT"));
+                vkGetDeviceProcAddr(m_device, "vkWriteResourceDescriptorsEXT"));
 
-            if(!vkWriteResourceDescriptorsEXT) {
+            if (!vkWriteResourceDescriptorsEXT) {
                 return;
             }
 
@@ -199,6 +198,7 @@ export namespace vk::dyn {
                         VkImageDescriptorInfoEXT image_desc_info = {
                             .sType =
                               VK_STRUCTURE_TYPE_IMAGE_DESCRIPTOR_INFO_EXT,
+                            .pNext = nullptr,
                             .pView = &image_view_ci,
                             .layout =
                               static_cast<VkImageLayout>(data.image.layout),
@@ -232,6 +232,7 @@ export namespace vk::dyn {
                 }
 
                 VkResourceDescriptorInfoEXT res_info = {
+                    .sType = VK_STRUCTURE_TYPE_RESOURCE_DESCRIPTOR_INFO_EXT,
                     .type = static_cast<VkDescriptorType>(resource_info.type),
                     .data = res_data,
                 };
@@ -266,10 +267,9 @@ export namespace vk::dyn {
 
             auto vkWriteSamplerDescriptorsEXT =
               reinterpret_cast<PFN_vkWriteSamplerDescriptorsEXT>(
-                vkGetDeviceProcAddr(m_device,
-                                       "vkWriteSamplerDescriptorsEXT"));
+                vkGetDeviceProcAddr(m_device, "vkWriteSamplerDescriptorsEXT"));
 
-            if(!vkWriteSamplerDescriptorsEXT) {
+            if (!vkWriteSamplerDescriptorsEXT) {
                 return;
             }
 

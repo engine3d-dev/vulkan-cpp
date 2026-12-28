@@ -1694,6 +1694,154 @@ export namespace vk {
                 descriptor_type type;
                 resource_descriptor_data data;
             };
+
+            struct heap_info {
+                device_address_range heap_range;
+                uint64_t reserve_range_offset;
+                uint64_t reserve_range_size;
+            };
+            
+            enum class spirv_resource_flags : uint32_t {
+                all = VK_SPIRV_RESOURCE_TYPE_ALL_EXT,
+                sampler_bit = VK_SPIRV_RESOURCE_TYPE_SAMPLER_BIT_EXT,
+                sampled_image_bit = VK_SPIRV_RESOURCE_TYPE_SAMPLED_IMAGE_BIT_EXT,
+                read_only_image_bit = VK_SPIRV_RESOURCE_TYPE_READ_ONLY_IMAGE_BIT_EXT,
+                read_write_image_bit = VK_SPIRV_RESOURCE_TYPE_READ_WRITE_IMAGE_BIT_EXT,
+                combined_sampled_image_bit = VK_SPIRV_RESOURCE_TYPE_COMBINED_SAMPLED_IMAGE_BIT_EXT,
+                uniform_buffer = VK_SPIRV_RESOURCE_TYPE_UNIFORM_BUFFER_BIT_EXT,
+                read_only_storage_buffer = VK_SPIRV_RESOURCE_TYPE_READ_ONLY_STORAGE_BUFFER_BIT_EXT,
+                read_write_storage_buffer = VK_SPIRV_RESOURCE_TYPE_READ_WRITE_STORAGE_BUFFER_BIT_EXT,
+            };
+
+            enum class descriptor_mapping_source : uint32_t {
+                heap_with_constant_offset = VK_DESCRIPTOR_MAPPING_SOURCE_HEAP_WITH_CONSTANT_OFFSET_EXT,
+                heap_with_push_index = VK_DESCRIPTOR_MAPPING_SOURCE_HEAP_WITH_PUSH_INDEX_EXT,
+                heap_with_indirect_index = VK_DESCRIPTOR_MAPPING_SOURCE_HEAP_WITH_INDIRECT_INDEX_EXT,
+                heap_with_indirect_index_array = VK_DESCRIPTOR_MAPPING_SOURCE_HEAP_WITH_INDIRECT_INDEX_ARRAY_EXT,
+                heap_with_data = VK_DESCRIPTOR_MAPPING_SOURCE_PUSH_DATA_EXT,
+                resource_heap_data = VK_DESCRIPTOR_MAPPING_SOURCE_RESOURCE_HEAP_DATA_EXT,
+                push_data = VK_DESCRIPTOR_MAPPING_SOURCE_PUSH_DATA_EXT,
+                push_address = VK_DESCRIPTOR_MAPPING_SOURCE_PUSH_ADDRESS_EXT,
+                indirect_address = VK_DESCRIPTOR_MAPPING_SOURCE_INDIRECT_ADDRESS_EXT,
+            };
+
+            struct descriptor_mapping_source_constant_offset {
+                uint32_t heap_offset;
+                uint32_t heap_array_stride;
+                std::span<const sampler_info> embedded_samplers;
+                uint32_t sampler_heap_offset;
+                uint32_t sampler_heap_array_stride;
+            };
+
+
+            struct descriptor_mapping_source_data {
+                descriptor_mapping_source_constant_offset constant_offset;
+            };
+
+            /*
+
+            Example:
+
+            std::array<shader_descriptor_and_binding_mapping, 3> set_and_binding_mappings = {
+                shader_descriptor_and_binding_mapping{
+                    .descriptor_set = 0,
+                    .first_binding = 0,
+                    .binding_count = 1,
+                    .resource_mask = spirv_resource_type::uniform_buffer_bit,
+                    .source = descriptor_mapping_source::heap_with_constant_offset,
+                    .source_data = {
+                        .constant_offset = {
+                            .heap_array_stride = static_cast<uint32_t>(bufferDescriptorSize),
+                        },
+                    },
+                },
+                shader_descriptor_and_binding_mapping{
+                    .descriptor_set = 1,
+                    .first_binding = 0,
+                    .binding_count = 1,
+                    .resource_maks = spirv_resource_type::sampled_image_bit,
+                    .source = descriptor_mapping_source::heap_with_constant_offset,
+                    .source_data = {
+                        .constant_offset = {
+                            .heap_offset = static_cast<uint32_t>(imageHeapOffset),
+                            .heap_array_stride = static_cast<uint32_t>(imageDescriptorSize),
+                        },
+                    },
+                },
+                shader_descriptor_and_binding_mapping{
+                    .descriptor_set = 2,
+                    .first_binding = 0,
+                    .binding_count = 1,
+                    .resource_mask = spirv_resource_type::uniform_buffer_bit,
+                    .source = descriptor_mapping_source::heap_with_constant_offset,
+                    .source_data = {
+                        .constant_offset = {
+                            .heap_offset = static_cast<uint32_t>(samplerHeapOffset),
+                            .heap_array_stride = static_cast<uint32_t>(samplerDescriptorSize),
+                        },
+                    },
+                },
+            };
+
+            shader_descriptor_and_binding_mapping descriptor_and_binding_mappings = {
+                .mappings = set_and_binding_mappings,
+            };
+
+            std::array<vk::shader_source, 2> sources = {
+                vk::shader_source{
+                    ....
+                    .pNext = &descriptor_and_binding_mappings,
+                },
+                vk::shader_source{
+                    ....
+                    .pNext = &descriptor_and_binding_mappings,
+                },
+            };
+
+            vk::shader_resource geometry_resource(logical_device, sources);
+
+            // Needed for descriptor heaps
+            bool use_descriptor_heaps = true;
+
+            vk::pipeline_params pipeline_configuration = { ... };
+            pipeline_configuration.enable_descriptor_heaps = use_descriptor_heaps;
+
+            // Essentially does:
+
+            // Checks if descriptor heaps are enabled we utilize this struct
+            // This should check if both descriptor heaps and dynamic rendering are enabled!
+            if(enable_descriptor_heaps) {
+                VkPipelineCreateFlags2CreateInfo pipeline_create_flags_ci = {
+                    .sType = VK_STRUCTURE_TYPE_PIPELINE_CREATE_FLAGS_2_CREATE_INFO,
+                    .pNext = &pipeline_rendering_ci,
+                    .flags = VK_PIPELINE_CREATE_2_DESCRIPTOR_HEAP_BIT_EXT
+                };
+                pipeline_ci.pNext = &pipeline_create_flags_ci;
+            }
+            else {
+                pipeline_ci.pNext = &pipeline_rendering_ci;
+            }
+
+            if(!enable_descriptor_heaps) {
+                // When using descriptor heaps -- no longer need pipeline layouts
+                // vkCreatePipelineLayout
+            }
+
+
+            */
+            struct shader_descriptor_and_binding_mapping {
+                uint32_t descriptor_set;
+                uint32_t first_binding;
+                uint32_t binding_count;
+                spirv_resource_flags resource_mask;
+                descriptor_mapping_source source;
+                descriptor_mapping_source_data source_data;
+            };
+
+            struct shader_descriptor_and_binding_mapping_info {
+                std::span<const shader_descriptor_and_binding_mapping> mappings={};
+            };
+
         };
 
         struct viewport_params {
@@ -1982,6 +2130,7 @@ export namespace vk {
         struct shader_source {
             std::string filename;
             shader_stage stage = shader_stage::undefined;
+            void* next_ptr=nullptr; // used to extend VkShaderModule
         };
 
         //! @brief Represent the vulkan shader module that will get utilized by
@@ -1989,6 +2138,7 @@ export namespace vk {
         struct shader_handle {
             VkShaderModule module = nullptr;
             shader_stage stage = shader_stage::undefined;
+            void* next_ptr = nullptr;
         };
 
         struct vertex_attribute_entry {
