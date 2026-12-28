@@ -46,6 +46,8 @@ export namespace vk {
                            m_device, &pool_ci, nullptr, &m_command_pool),
                          "vkCreateCommandPool");
 
+                vkCmdPushDataEXT = reinterpret_cast<PFN_vkCmdPushDataEXT>(vkGetDeviceProcAddr(m_device, "vkCmdPushDataEXT"));
+
                 VkCommandBufferAllocateInfo command_buffer_alloc_info = {
                     .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
                     .pNext = nullptr,
@@ -848,6 +850,26 @@ export namespace vk {
                   write_descriptors.data());
             }
 
+
+            template<typename T>
+            void push_data(const T& p_data, uint32_t p_offset = 0) {
+                if(!vkCmdPushDataEXT) {
+                    return;
+                }
+                
+                VkPushDataInfoEXT push_data_info = {
+                    .sType = VK_STRUCTURE_TYPE_PUSH_DATA_INFO_EXT,
+                    .pNext = nullptr,
+                    .offset = p_offset,
+                    .data = {
+                        .address = &p_data,
+                        .size = sizeof(p_data),
+                    },
+                };
+
+                vkCmdPushDataEXT(m_command_buffer, &push_data_info);
+            }
+
             /**
              * @brief Records one or more image memory barriers targeting an
              * image.
@@ -1153,6 +1175,8 @@ export namespace vk {
             uint32_t m_begin_end_count = 0;
             VkCommandPool m_command_pool = nullptr;
             VkCommandBuffer m_command_buffer = nullptr;
+
+            PFN_vkCmdPushDataEXT vkCmdPushDataEXT;
         };
     };
 };

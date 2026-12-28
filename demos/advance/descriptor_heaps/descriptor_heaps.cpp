@@ -663,28 +663,6 @@ main() {
         .range = sizeof(push_constant_data),
     };
 
-    /*
-    std::array<VkDescriptorSetAndBindingMappingEXT, 3> setAndBindingMappings = {
-        // UNIFORM_BUFFER,
-        // SAMPLED_IMAGE,
-        // SAMPLER with VK_DESCRIPTOR_MAPPING_SOURCE_HEAP_WITH_CONSTANT_OFFSET_EXT
-    };
-    VkShaderDescriptorSetAndBindingMappingInfoEXT descriptorSetAndBindingMappingInfo{
-        .sType = VK_STRUCTURE_TYPE_SHADER_DESCRIPTOR_SET_AND_BINDING_MAPPING_INFO_EXT,
-        .mappingCount = static_cast<uint32_t>(setAndBindingMappings.size()),
-        .pMappings = setAndBindingMappings.data()
-    };
-    shaderStages[0].pNext = &descriptorSetAndBindingMappingInfo;
-    shaderStages[1].pNext = &descriptorSetAndBindingMappingInfo;
-
-    VkPipelineCreateFlags2CreateInfo pipelineCreateFlags2CI{
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_CREATE_FLAGS_2_CREATE_INFO,
-        .pNext = &pipelineRenderingCreateInfo,
-        .flags = VK_PIPELINE_CREATE_2_DESCRIPTOR_HEAP_BIT_EXT
-    };
-    pipelineCI.pNext = &pipelineCreateFlags2CI;
-    */
-
     auto color_format =
       static_cast<vk::format>(surface_properties.format.format);
     vk::pipeline_params pipeline_configuration = {
@@ -983,22 +961,24 @@ main() {
         // main_graphics_pipeline.push_constant<push_constant_data>(
         //   current, push, stage, 0);
 
-        auto vkCmdPushDataEXT = reinterpret_cast<PFN_vkCmdPushDataEXT>(
-            vkGetDeviceProcAddr(logical_device, "vkCmdPushDataEXT"));
+        // auto vkCmdPushDataEXT = reinterpret_cast<PFN_vkCmdPushDataEXT>(
+        //     vkGetDeviceProcAddr(logical_device, "vkCmdPushDataEXT"));
 
-        VkPushDataInfoEXT push_data_info{
-            .sType = VK_STRUCTURE_TYPE_PUSH_DATA_INFO_EXT,
-            .pNext = nullptr,
-            .offset = 0,
-            .data = {
-                .address = &push,
-                .size = sizeof(push),
-            },
-        };
+        // VkPushDataInfoEXT push_data_info{
+        //     .sType = VK_STRUCTURE_TYPE_PUSH_DATA_INFO_EXT,
+        //     .pNext = nullptr,
+        //     .offset = 0,
+        //     .data = {
+        //         .address = &push,
+        //         .size = sizeof(push),
+        //     },
+        // };
 
-        if (vkCmdPushDataEXT) {
-            vkCmdPushDataEXT(current, &push_data_info);
-        }
+        // if (vkCmdPushDataEXT) {
+        //     vkCmdPushDataEXT(current, &push_data_info);
+        // }
+
+        current.push_data<push_constant_data>(push);
 
         // const VkDescriptorSet set1 = set1_resource;
         // current.bind_descriptors(main_graphics_pipeline.layout(),
