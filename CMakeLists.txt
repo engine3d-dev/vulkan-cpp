@@ -49,7 +49,6 @@ target_sources(${PROJECT_NAME} PUBLIC
     vulkan-cpp/compute_pipeline.cppm
     vulkan-cpp/buffer.cppm
     vulkan-cpp/vertex_buffer.cppm
-    vulkan-cpp/buffer16.cppm
     vulkan-cpp/buffer32.cppm
     vulkan-cpp/index_buffer.cppm
     vulkan-cpp/uniform_buffer.cppm
