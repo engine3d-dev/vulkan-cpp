@@ -395,7 +395,8 @@ main() {
     };
     vk::vertex_buffer test_vbo(logical_device, vertices, vertex_params);
 
-    std::array<uint32_t, 6> indices = { 0, 1, 2, 2, 3, 0 };
+    std::array<const uint32_t, 6> indices = { 0, 1, 2, 2, 3, 0 };
+    std::span<const uint32_t> span_indices = indices;
 
     vk::buffer_parameters index_params = {
         .memory_mask = physical_device.memory_properties(
@@ -403,7 +404,8 @@ main() {
           vk::memory_property::host_cached_bit),
         .usage = vk::buffer_usage::index_buffer_bit,
     };
-    vk::index_buffer test_ibo(logical_device, indices, index_params);
+    vk::buffer test_ibo(logical_device, span_indices.size_bytes(), index_params);
+    test_ibo.transfer(span_indices);
 
     // Setting up descriptor sets for handling uniforms
     vk::buffer_parameters uniform_params = {
