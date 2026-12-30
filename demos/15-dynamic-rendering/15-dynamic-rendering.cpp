@@ -24,8 +24,6 @@
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/hash.hpp>
 
-#include <tiny_obj_loader.h>
-
 import vk;
 
 static VKAPI_ATTR VkBool32 VKAPI_CALL
