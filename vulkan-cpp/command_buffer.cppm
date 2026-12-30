@@ -46,6 +46,9 @@ export namespace vk {
                            m_device, &pool_ci, nullptr, &m_command_pool),
                          "vkCreateCommandPool");
 
+                vkCmdPushDataEXT = reinterpret_cast<PFN_vkCmdPushDataEXT>(
+                  vkGetDeviceProcAddr(m_device, "vkCmdPushDataEXT"));
+
                 VkCommandBufferAllocateInfo command_buffer_alloc_info = {
                     .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
                     .pNext = nullptr,
@@ -526,6 +529,65 @@ export namespace vk {
             }
 
             /**
+             * @brief Attaches the resource descriptor heap to the current
+             * command buffer.
+             *
+             * @param p_heap_info is the heap address range and optional reserve
+             * parameters for the tail/region used internally by the driver.
+             *
+             */
+            void bind_resource_heap(const ext::heap_info& p_heap_info) {
+                auto vkCmdBindResourceHeapEXT =
+                  reinterpret_cast<PFN_vkCmdBindResourceHeapEXT>(
+                    vkGetDeviceProcAddr(m_device, "vkCmdBindResourceHeapEXT"));
+
+                if (!vkCmdBindResourceHeapEXT) {
+                    return;
+                }
+
+                VkBindHeapInfoEXT bind_resource = {
+                    .sType = VK_STRUCTURE_TYPE_BIND_HEAP_INFO_EXT,
+                    .heapRange = {
+                        .address = p_heap_info.heap_range.address,
+                        .size = p_heap_info.heap_range.size,
+                    },
+                    .reservedRangeOffset = p_heap_info.reserve_range_offset,
+                    .reservedRangeSize = p_heap_info.reserve_range_size,
+                };
+
+                vkCmdBindResourceHeapEXT(m_command_buffer, &bind_resource);
+            }
+
+            /**
+             * @brief Attaches sampler descriptors heap to the current command
+             * buffer.
+             *
+             * @param p_heap_info is the samplers and reserved parameters.
+             *
+             */
+            void bind_sampler_heap(const ext::heap_info& p_heap_info) {
+                auto vkCmdBindSamplerHeapEXT =
+                  reinterpret_cast<PFN_vkCmdBindSamplerHeapEXT>(
+                    vkGetDeviceProcAddr(m_device, "vkCmdBindSamplerHeapEXT"));
+
+                if (!vkCmdBindSamplerHeapEXT) {
+                    return;
+                }
+
+                VkBindHeapInfoEXT bind_sampler = {
+                    .sType = VK_STRUCTURE_TYPE_BIND_HEAP_INFO_EXT,
+                    .heapRange = {
+                        .address = p_heap_info.heap_range.address,
+                        .size = p_heap_info.heap_range.size,
+                    },
+                    .reservedRangeOffset = p_heap_info.reserve_range_offset,
+                    .reservedRangeSize = p_heap_info.reserve_range_size,
+                };
+
+                vkCmdBindSamplerHeapEXT(m_command_buffer, &bind_sampler);
+            }
+
+            /**
              * @brief Dispatch compute work items.
              *
              * @param p_group is the number of work groups to dispatch.
@@ -802,6 +864,36 @@ export namespace vk {
                   p_set,
                   static_cast<uint32_t>(write_descriptors.size()),
                   write_descriptors.data());
+            }
+
+            /**
+             * @brief Sends small and constantly updated streams of data
+             * directly into the command buffer for shaders to read.
+             *
+             * @tparam T is the type of the data whose raw bytes are captured
+             * during the command recording.
+             * @param p_data is the small data the shaders will read for the
+             * upcoming draw/dispatch.
+             * @param p_offset is the offset inside of the push_data region
+             * where this data may start at.
+             */
+            template<typename T>
+            void push_data(const T& p_data, uint32_t p_offset = 0) {
+                if (!vkCmdPushDataEXT) {
+                    return;
+                }
+
+                VkPushDataInfoEXT push_data_info = {
+                    .sType = VK_STRUCTURE_TYPE_PUSH_DATA_INFO_EXT,
+                    .pNext = nullptr,
+                    .offset = p_offset,
+                    .data = {
+                        .address = &p_data,
+                        .size = sizeof(p_data),
+                    },
+                };
+
+                vkCmdPushDataEXT(m_command_buffer, &push_data_info);
             }
 
             /**
@@ -1109,6 +1201,8 @@ export namespace vk {
             uint32_t m_begin_end_count = 0;
             VkCommandPool m_command_pool = nullptr;
             VkCommandBuffer m_command_buffer = nullptr;
+
+            PFN_vkCmdPushDataEXT vkCmdPushDataEXT;
         };
     };
 };

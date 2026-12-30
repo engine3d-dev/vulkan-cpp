@@ -66,6 +66,48 @@ export namespace vk {
             return results;
         }
 
+        /**
+         * @brief Turns span of elements of type T into a raw pointer and
+         * byte-length window for the host address to be aware about.
+         *
+         * It does not copy or own the data, so memory must be valid and mapped
+         * until GPU call finishes.
+         *
+         * Skips alignment or slot-stride checks, letting the layout correctness
+         * be up to the caller.
+         *
+         */
+        template<typename T>
+        ext::host_address_range to_host_range(std::span<T> p_data) {
+            return ext::host_address_range{
+                .address = reinterpret_cast<void*>(p_data.data()),
+                .size = p_data.size_bytes(),
+            };
+        }
+
+        /**
+         * Retrieves the first slot from the list of slots, returning an empty
+         * range if there are none.
+         *
+         * NEver merges or checks later slots, therefore you need to bind
+         * multiple slots you must specify each of those slots and how those
+         * will be mapped.
+         *
+         */
+        template<typename Byte>
+            requires(std::is_same_v<std::remove_cv_t<Byte>, std::byte>)
+        ext::host_address_range to_host_range(
+          std::span<const std::span<Byte>> p_slots) {
+            if (p_slots.empty()) {
+                return {};
+            }
+            const auto& slot = p_slots.front();
+            return ext::host_address_range{
+                .address = static_cast<void*>(slot.data()),
+                .size = slot.size_bytes(),
+            };
+        }
+
         VkSemaphore create_semaphore(const VkDevice& p_device) {
             // creating semaphores
             VkSemaphoreCreateInfo semaphore_ci = {

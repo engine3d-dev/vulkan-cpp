@@ -1,6 +1,7 @@
 module;
 
 #include <vulkan/vulkan.h>
+#include <span>
 
 export module vk:device;
 
@@ -58,6 +59,40 @@ export namespace vk {
             }
 
             [[nodiscard]] queue_family family() const { return m_queue_family; }
+
+            void* map_memory(VkDeviceMemory p_device_memory,
+                             uint64_t p_size_bytes,
+                             uint32_t p_offset = 0) {
+                void* mapped = nullptr;
+                vk_check(vkMapMemory(m_device,
+                                     p_device_memory,
+                                     p_offset,
+                                     p_size_bytes,
+                                     0,
+                                     &mapped),
+                         "vkMapMemory");
+                return mapped;
+            }
+
+            void unmap_memory(VkDeviceMemory p_device_memory) {
+                vkUnmapMemory(m_device, p_device_memory);
+            }
+
+            void invalidate_mapped_memory_ranges(
+              VkDeviceMemory p_device_memory,
+              uint64_t p_offset = 0,
+              uint64_t p_size = VK_WHOLE_SIZE) {
+                VkMappedMemoryRange range = {
+                    .sType = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE,
+                    .pNext = nullptr,
+                    .memory = p_device_memory,
+                    .offset = p_offset,
+                    .size = p_size,
+                };
+
+                vk_check(vkInvalidateMappedMemoryRanges(m_device, 1, &range),
+                         "vkInvalidateMappedMemoryRanges");
+            }
 
             void destruct() {
                 if (m_device != nullptr) {
