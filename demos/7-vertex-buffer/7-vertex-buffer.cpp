@@ -307,7 +307,7 @@ main() {
         .usage = vk::buffer_usage::transfer_dst_bit |
                  vk::buffer_usage::vertex_buffer_bit,
     };
-    vk::vertex_buffer test_vbo(logical_device, vertices, vertex_params);
+    vk::buffer test_vbo(logical_device, vertices.size() * sizeof(vk::vertex_input), vertex_params);
 
     while (!glfwWindowShouldClose(window)) {
         glfwPollEvents();

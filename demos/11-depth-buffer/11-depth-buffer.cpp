@@ -445,7 +445,7 @@ main() {
         .usage = vk::buffer_usage::transfer_dst_bit |
                  vk::buffer_usage::vertex_buffer_bit,
     };
-    vk::vertex_buffer test_vbo(logical_device, vertices, vertex_params);
+    vk::buffer test_vbo(logical_device, vertices.size() * sizeof(vk::vertex_input), vertex_params);
 
     // Creating index buffers
     std::array<uint32_t, 12> indices = { 0, 1, 2, 2, 3, 0, 4, 5, 6, 6, 7, 4 };
@@ -456,9 +456,10 @@ main() {
           vk::memory_property::host_cached_bit),
         .usage = vk::buffer_usage::index_buffer_bit,
     };
-    vk::buffer test_ibo(logical_device, span_indices.size_bytes(), index_params);
+    vk::buffer test_ibo(
+      logical_device, span_indices.size_bytes(), index_params);
     test_ibo.transfer(span_indices);
-    
+
     vk::buffer_parameters uniform_params = {
         .memory_mask = physical_device.memory_properties(
           vk::memory_property::host_visible_bit |
@@ -466,8 +467,8 @@ main() {
         .usage = vk::buffer_usage::uniform_buffer_bit,
     };
 
-    vk::uniform_buffer test_ubo = vk::uniform_buffer(
-      logical_device, sizeof(global_uniform), uniform_params);
+    vk::buffer test_ubo =
+      vk::buffer(logical_device, sizeof(global_uniform), uniform_params);
 
     std::array<vk::write_buffer, 1> uniforms0 = {
         vk::write_buffer{

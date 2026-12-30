@@ -27,7 +27,7 @@ vk::device_features device_features{
 };
 ```
 
-## Replacing `vk::uniform_buffer` with `vk::dyn::buffer`
+## Replacing `vk::buffer` with `vk::dyn::buffer`
 
 The `vk::dyn::buffer` is meant to be a buffer abstraction similar to `vk::buffer` with an additional API to getting the buffers device address from the buffer.
 
@@ -47,7 +47,7 @@ vk::buffer_parameters uniform_params = {
     .allocate_flags = vk::memory_allocate_flags::device_address_bit_khr,
 };
 
-// NEW: Change this from vk::uniform_buffer to vk::dyn::buffer
+// NEW: Change this from vk::buffer to vk::dyn::buffer
 vk::dyn::buffer test_ubo =
     vk::dyn::buffer(logical_device, sizeof(global_uniform), uniform_params);
 ```

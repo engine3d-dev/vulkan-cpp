@@ -31,26 +31,26 @@ export namespace vk {
              *
              * @param p_device is the logical device to construct the buffer
              * handles
-             * @param p_device_size is size in bytes of the buffer to be created
+             * @param p_size_bytes is size in bytes of the buffer to be created
              * @param p_params are additional parameters for the buffer
              * handles
              */
             buffer(const VkDevice& p_device,
-                   uint64_t p_device_size,
+                   uint64_t p_size_bytes,
                    const buffer_parameters& p_params)
-              : m_device(p_device) {
-                construct(p_device_size, p_params);
+              : m_device(p_device), m_size_bytes(p_size_bytes) {
+                construct(p_size_bytes, p_params);
             }
 
             ~buffer() = default;
 
-            void construct(uint64_t p_device_size,
+            void construct(uint64_t p_size_bytes,
                            const buffer_parameters& p_params) {
                 VkBufferCreateInfo buffer_ci = {
                     .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
                     .pNext = nullptr,
                     .flags = 0,
-                    .size = p_device_size, // size in bytes
+                    .size = p_size_bytes, // size in bytes
                     .usage = static_cast<VkBufferUsageFlags>(p_params.usage),
                     .sharingMode = p_params.share_mode,
                 };
@@ -118,7 +118,7 @@ export namespace vk {
              * Example Usage:
              *
              * ```C++
-             * vk::uniform_buffer test_ubo(...);
+             * vk::buffer test_ubo(...);
              * std::array<global_ubo, 2> ubo = { ... };
              *
              * test_ubo.transfer<global_ubo>(ubo);
@@ -352,6 +352,10 @@ export namespace vk {
                   image_copies.data());
             }
 
+            [[nodiscard]] uint32_t size_bytes() const {
+                return m_size_bytes;
+            }
+
             void destruct() {
                 if (m_handle != nullptr) {
                     vkDestroyBuffer(m_device, m_handle, nullptr);
@@ -370,6 +374,7 @@ export namespace vk {
             VkDevice m_device = nullptr;
             VkBuffer m_handle;
             VkDeviceMemory m_device_memory;
+            uint32_t m_size_bytes;
         };
     };
 };

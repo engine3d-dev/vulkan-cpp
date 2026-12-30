@@ -425,8 +425,8 @@ main() {
                  vk::buffer_usage::shader_device_address_bit,
         .allocate_flags = vk::memory_allocate_flags::device_address_bit_khr,
     };
-    vk::uniform_buffer test_ubo = vk::uniform_buffer(
-      logical_device, sizeof(global_uniform), uniform_params);
+    vk::buffer test_ubo =
+      vk::buffer(logical_device, sizeof(global_uniform), uniform_params);
     // std::println("uniform_buffer.alive() = {}", test_ubo.alive());
 
     std::array<vk::write_buffer, 1> uniforms0 = {

@@ -324,6 +324,8 @@ main() {
         },
     };
 
+    std::span<const vk::vertex_input> span_vertices = vertices;
+
     // Creating vertex buffers
     vk::buffer_parameters vertex_params = {
         .memory_mask = physical_device.memory_properties(
@@ -332,7 +334,8 @@ main() {
         .usage = vk::buffer_usage::transfer_dst_bit |
                  vk::buffer_usage::vertex_buffer_bit,
     };
-    vk::vertex_buffer test_vbo(logical_device, vertices, vertex_params);
+    vk::buffer test_vbo(logical_device, vertices.size() * sizeof(vk::vertex_input), vertex_params);
+    test_vbo.transfer(span_vertices);
 
     // Creating index buffer
     std::array<uint32_t, 6> indices = { 0, 1, 2, 2, 3, 0 };
@@ -343,7 +346,8 @@ main() {
           vk::memory_property::host_cached_bit),
         .usage = vk::buffer_usage::index_buffer_bit,
     };
-    vk::buffer test_ibo(logical_device, span_indices.size_bytes(), index_params);
+    vk::buffer test_ibo(
+      logical_device, span_indices.size_bytes(), index_params);
     test_ibo.transfer(span_indices);
 
     vk::buffer_parameters uniform_params = {
@@ -353,7 +357,7 @@ main() {
             vk::memory_property::host_cached_bit)),
         .usage = vk::buffer_usage::uniform_buffer_bit,
     };
-    vk::uniform_buffer test_ubo(
+    vk::buffer test_ubo(
       logical_device, sizeof(vk::vertex_input), uniform_params);
 
     while (!glfwWindowShouldClose(window)) {

@@ -240,7 +240,7 @@ public:
             .usage = vk::buffer_usage::uniform_buffer_bit,
         };
         m_skybox_ubo =
-          vk::uniform_buffer(m_device, sizeof(skybox_uniform), uniform_params);
+          vk::buffer(m_device, sizeof(skybox_uniform), uniform_params);
 
         skybox_uniform identity = { .proj_view = glm::mat4(1.0f) };
         identity.proj_view[1][1] *= -1;
@@ -607,7 +607,7 @@ public:
                      vk::buffer_usage::vertex_buffer_bit,
         };
 
-        m_skybox_vbo = vk::vertex_buffer(m_device, vertices, vertex_params);
+        m_skybox_vbo = vk::buffer(m_device, vertices.size() * sizeof(vk::vertex_input), vertex_params);
     }
 
     void update_uniform(const skybox_uniform& p_uniform) {
@@ -644,13 +644,13 @@ public:
     }
 
 private:
-    vk::uniform_buffer m_skybox_ubo;
+    vk::buffer m_skybox_ubo;
     VkDevice m_device = nullptr;
     std::optional<vk::physical_device> m_physical;
     vk::sample_image m_skybox_image;
     vk::shader_resource m_skybox_shaders;
     vk::pipeline m_skybox_pipeline;
-    vk::vertex_buffer m_skybox_vbo;
+    vk::buffer m_skybox_vbo;
     vk::descriptor_resource m_skybox_descriptors;
     VkRenderPass m_renderpass;
     uint32_t m_skybox_vbo_size = 0;

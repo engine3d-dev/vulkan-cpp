@@ -419,8 +419,8 @@ main() {
             vk::memory_property::host_cached_bit)),
         .usage = vk::buffer_usage::uniform_buffer_bit,
     };
-    vk::uniform_buffer test_ubo = vk::uniform_buffer(
-      logical_device, sizeof(global_uniform), uniform_params);
+    vk::buffer test_ubo =
+      vk::buffer(logical_device, sizeof(global_uniform), uniform_params);
 
     std::array<vk::write_buffer, 1> uniforms0 = {
         vk::write_buffer{

@@ -393,7 +393,7 @@ main() {
         .usage = vk::buffer_usage::transfer_dst_bit |
                  vk::buffer_usage::vertex_buffer_bit,
     };
-    vk::vertex_buffer test_vbo(logical_device, vertices, vertex_params);
+    vk::buffer test_vbo(logical_device, vertices.size() * sizeof(vk::vertex_input), vertex_params);
 
     std::array<const uint32_t, 6> indices = { 0, 1, 2, 2, 3, 0 };
     std::span<const uint32_t> span_indices = indices;
@@ -404,7 +404,8 @@ main() {
           vk::memory_property::host_cached_bit),
         .usage = vk::buffer_usage::index_buffer_bit,
     };
-    vk::buffer test_ibo(logical_device, span_indices.size_bytes(), index_params);
+    vk::buffer test_ibo(
+      logical_device, span_indices.size_bytes(), index_params);
     test_ibo.transfer(span_indices);
 
     // Setting up descriptor sets for handling uniforms
@@ -414,8 +415,8 @@ main() {
           vk::memory_property::host_cached_bit),
         .usage = vk::buffer_usage::uniform_buffer_bit,
     };
-    vk::uniform_buffer test_ubo = vk::uniform_buffer(
-      logical_device, sizeof(global_uniform), uniform_params);
+    vk::buffer test_ubo =
+      vk::buffer(logical_device, sizeof(global_uniform), uniform_params);
 
     std::array<vk::write_buffer, 1> uniforms0 = {
         vk::write_buffer{
@@ -446,8 +447,8 @@ main() {
             vk::memory_property::host_cached_bit)),
         .usage = vk::buffer_usage::uniform_buffer_bit,
     };
-    vk::uniform_buffer material_ubo = vk::uniform_buffer(
-      logical_device, sizeof(material_uniform), material_ubfo_info);
+    vk::buffer material_ubo =
+      vk::buffer(logical_device, sizeof(material_uniform), material_ubfo_info);
 
     std::array<vk::write_buffer, 1> set1_uniforms0 = {
         vk::write_buffer{

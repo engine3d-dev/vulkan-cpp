@@ -331,7 +331,7 @@ public:
                      vk::buffer_usage::vertex_buffer_bit,
         };
         m_skybox_vbo_size = vertices.size();
-        m_skybox_vbo = vk::vertex_buffer(m_device, vertices, vertex_params);
+        m_skybox_vbo = vk::buffer(m_device, vertices.size() * sizeof(vk::vertex_input), vertex_params);
     }
 
     void create_skybox_pipeline(const VkRenderPass& p_renderpass) {
@@ -400,8 +400,8 @@ public:
             .usage = vk::buffer_usage::uniform_buffer_bit,
         };
         m_skybox_ubo =
-          vk::uniform_buffer(m_device, sizeof(skybox_uniform), uniform_params);
-        // vk::uniform_buffer(m_device, sizeof(skybox_uniform), ubo_params);
+          vk::buffer(m_device, sizeof(skybox_uniform), uniform_params);
+        // vk::buffer(m_device, sizeof(skybox_uniform), ubo_params);
 
         skybox_uniform identity = { .proj_view = glm::mat4(1.0f) };
         identity.proj_view[1][1] *= -1;
@@ -576,9 +576,9 @@ private:
     vk::sample_image m_skybox_image;
 
     vk::shader_resource m_skybox_shaders{};
-    vk::uniform_buffer m_skybox_ubo{};
+    vk::buffer m_skybox_ubo{};
     vk::descriptor_resource m_skybox_descriptors{};
     std::optional<vk::pipeline> m_skybox_pipeline{};
-    vk::vertex_buffer m_skybox_vbo;
+    vk::buffer m_skybox_vbo;
     uint64_t m_skybox_vbo_size = 0;
 };
