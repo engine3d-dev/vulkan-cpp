@@ -1649,6 +1649,18 @@ export namespace vk {
             };
         };
 
+        enum class submit_flags : uint32_t {
+            none = 0x000,
+            protected_bit = VK_SUBMIT_PROTECTED_BIT,
+        };
+
+        struct semaphore_submit_info {
+            VkSemaphore semaphore;
+            uint64_t value;
+            v2::pipeline_stage_flags stage_mask;
+            uint32_t device_index;
+        };
+
         //! @brief Equivalent to VkPipelineBindPoint
         enum class pipeline_bind_point : uint32_t {
             graphics =
