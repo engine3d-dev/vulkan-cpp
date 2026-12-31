@@ -630,8 +630,13 @@ public:
                                       std::span<const uint64_t>(&offset, 1));
     }
 
-    void draw(const vk::command_buffer& p_command) {
-        vkCmdDraw(p_command, m_skybox_vbo_size, 1, 0, 0);
+    void draw(vk::command_buffer& p_command) {
+        p_command.draw({
+            .vertex_count = static_cast<uint32_t>(m_skybox_vbo_size),
+            .instance_count = 1,
+            .first_vertex = 0,
+            .first_instance = 0,
+        });
     }
 
     void destruct() {

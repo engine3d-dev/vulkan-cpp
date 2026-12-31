@@ -622,12 +622,7 @@ main() {
                                  VK_PIPELINE_BIND_POINT_GRAPHICS,
                                  descriptors);
 
-        // Drawing-call to render actual triangle to the screen
-        // vkCmdDrawIndexed(current, static_cast<uint32_t>(indices.size()), 1,
-        // 0, 0, 0);
         test_model.draw(current);
-
-        // vkCmdDraw(current, 3, 1, 0, 0);
 
         current.end_rendering();
 

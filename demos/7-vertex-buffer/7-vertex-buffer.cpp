@@ -332,7 +332,12 @@ main() {
         main_graphics_pipeline.bind(current);
 
         // Drawing-call to render actual triangle to the screen
-        vkCmdDraw(current, 3, 1, 0, 0);
+        p_command.draw({
+            .vertex_count = 3,
+            .instance_count = 1,
+            .first_vertex = 0,
+            .first_instance = 0,
+        });
 
         main_renderpass.end(current);
         current.end();
