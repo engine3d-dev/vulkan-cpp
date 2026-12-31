@@ -664,6 +664,170 @@ export namespace vk {
             }
 
             /**
+             *
+             * @brief Records a non-indexed direct draw into into the command
+             * buffer.
+             *
+             * Executes a non-indexed draw-call directly from a CPU-specified
+             * geometry count.
+             *
+             * Owns issuing standalone vertex-driven draw when vertices are
+             * already generated without an index table.
+             *
+             * @param p_params are the draw configuration that defines the
+             * vertex colume, instance count, and starting offset for this draw
+             * operation.
+             *
+             * ```C++
+             *
+             * primary_command.begin(...);
+             *
+             * primary_command.draw({
+             *      .vertex_count = 3,
+             *      .instance_count = 1,
+             *      .first_vertex = 0,
+             *      .first_instance = 0,
+             * });
+             *
+             * primary_command.end();
+             *
+             * ```
+             *
+             */
+            void draw(const draw_params& p_params) {
+                vkCmdDraw(m_command_buffer,
+                          p_params.vertex_count,
+                          p_params.instance_count,
+                          p_params.first_vertex,
+                          p_params.first_instance);
+            }
+
+            /**
+             *
+             * @brief Executes an indexed draw call using a CU-specified slice
+             * and given instance bounds.
+             *
+             * Owns the rendering shared-vertex mesh where topology is
+             * configured by a bound index buffer and shifts the base vertex
+             * offset.
+             *
+             * @param p_params are the draw indexed configuration that defines
+             * index count, instance count, start of the index, vertex bias, and
+             * the instance base.
+             *
+             * Example Usage:
+             *
+             * ```C++
+             *
+             * primary_command.begin(...);
+             *
+             * primary_command.draw_indexed({
+             *      .index_count = 36,
+             *      .instance_count = 1,
+             *      .first_index = 0,
+             *      .vertex_offset = 0,
+             *      .first_instance = 0,
+             * });
+             *
+             * primary_command.end();
+             *
+             * ```
+             *
+             */
+            void draw_indexed(const draw_indexed_params& p_params) {
+                vkCmdDrawIndexed(m_command_buffer,
+                                 p_params.index_count,
+                                 p_params.instance_count,
+                                 p_params.first_index,
+                                 p_params.vertex_offset,
+                                 p_params.first_instance);
+            }
+
+            /**
+             *
+             * @brief Dispatches a non-indexed draw call which the arguments are
+             * configured while on the GPU.
+             *
+             * Shifts draw parameter ownership from the Cu so compute or upload
+             * stages can assemble batches via `VkBuffer` while the CPU only
+             * fixes the batch count.
+             *
+             * @param p_buffer is the handle of the buffer holding GPU processed
+             * indirect draw records.
+             * @param p_offset is the byte offset where the active draw call
+             * begins in the `Vkbuffer`.
+             * @param p_draw_count is the number of draws that is consumed by
+             * this specific offset of the draw within that batch.
+             * @param p_stride is the byte spacing between the consecutive draw
+             * calls.
+             *
+             * [GPU Buffer: p_buffer]                 [Draw Execution]
+             * +------------------------------+       +----------------------+
+             * | [Indirect Record #0]         | ===>  | Consume p_draw_count |
+             * | [Indirect Record #1]         |       | non-indexed draws    |
+             * +------------------------------+       +----------------------+
+             *
+             * Example Usage:
+             *
+             * ```C++
+             *
+             * primary_command.begin(...);
+             *
+             * primary_command.draw_indirect(indirect_buffer, 0, draw_count,
+             * sizeof(VkDrawIndirectCommand));
+             *
+             * primary_command.end();
+             *
+             * ```
+             *
+             */
+            void draw_indirect(const VkBuffer& p_buffer,
+                               uint64_t p_offset,
+                               uint32_t p_draw_count,
+                               uint32_t p_stride) {
+                vkCmdDrawIndirect(
+                  m_command_buffer, p_buffer, p_offset, p_draw_count, p_stride);
+            }
+            
+            void draw_indexed_indirect(const VkBuffer& p_buffer,
+                                       uint64_t p_offset,
+                                       uint32_t p_draw_count,
+                                       uint32_t p_stride) {
+                vkCmdDrawIndexedIndirect(
+                  m_command_buffer, p_buffer, p_offset, p_draw_count, p_stride);
+            }
+
+            void draw_indirect_count(const VkBuffer& p_buffer,
+                                     uint64_t p_offset,
+                                     const VkBuffer& p_count_buffer,
+                                     uint64_t p_count_buffer_offset,
+                                     uint32_t p_max_draw,
+                                     uint32_t p_stride) {
+                vkCmdDrawIndirectCount(m_command_buffer,
+                                       p_buffer,
+                                       p_offset,
+                                       p_count_buffer,
+                                       p_count_buffer_offset,
+                                       p_max_draw,
+                                       p_stride);
+            }
+
+            void draw_indexed_indirect_count(const VkBuffer& p_buffer,
+                                             uint64_t p_offset,
+                                             const VkBuffer& p_count_buffer,
+                                             uint64_t p_count_buffer_offset,
+                                             uint32_t p_max_draw,
+                                             uint32_t p_stride) {
+                vkCmdDrawIndexedIndirectCount(m_command_buffer,
+                                              p_buffer,
+                                              p_offset,
+                                              p_count_buffer,
+                                              p_count_buffer_offset,
+                                              p_max_draw,
+                                              p_stride);
+            }
+
+            /**
              * @brief Performs high-speed raw memory transfers between two
              * buffer handles.
              *

@@ -759,6 +759,21 @@ export namespace vk {
             bool clipped = true;
         };
 
+        struct draw_params {
+            uint32_t vertex_count;
+            uint32_t instance_count;
+            uint32_t first_vertex;
+            uint32_t first_instance;
+        };
+
+        struct draw_indexed_params {
+            uint32_t index_count;
+            uint32_t instance_count;
+            uint32_t first_index;
+            uint32_t vertex_offset;
+            uint32_t first_instance;
+        };
+
         /**
          * @brief settings for specifying command buffers to construct
          *
