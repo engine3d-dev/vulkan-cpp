@@ -393,7 +393,9 @@ main() {
         .usage = vk::buffer_usage::transfer_dst_bit |
                  vk::buffer_usage::vertex_buffer_bit,
     };
-    vk::buffer test_vbo(logical_device, vertices.size() * sizeof(vk::vertex_input), vertex_params);
+    vk::buffer test_vbo(logical_device,
+                        vertices.size() * sizeof(vk::vertex_input),
+                        vertex_params);
 
     std::array<const uint32_t, 6> indices = { 0, 1, 2, 2, 3, 0 };
     std::span<const uint32_t> span_indices = indices;
@@ -547,8 +549,13 @@ main() {
                                  descriptors);
 
         // Drawing-call to render actual triangle to the screen
-        vkCmdDrawIndexed(
-          current, static_cast<uint32_t>(indices.size()), 1, 0, 0, 0);
+        current.draw_indexed({
+          .index_count = static_cast<uint32_t>(indices.size()),
+          .instance_count = 1,
+          .first_index = 0,
+          .vertex_offset = 0,
+          .first_instance = 0,
+        });
 
         main_renderpass.end(current);
         current.end();

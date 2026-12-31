@@ -445,7 +445,9 @@ main() {
         .usage = vk::buffer_usage::transfer_dst_bit |
                  vk::buffer_usage::vertex_buffer_bit,
     };
-    vk::buffer test_vbo(logical_device, vertices.size() * sizeof(vk::vertex_input), vertex_params);
+    vk::buffer test_vbo(logical_device,
+                        vertices.size() * sizeof(vk::vertex_input),
+                        vertex_params);
 
     // Creating index buffers
     std::array<uint32_t, 12> indices = { 0, 1, 2, 2, 3, 0, 4, 5, 6, 6, 7, 4 };
@@ -575,7 +577,6 @@ main() {
         // before making any of the draw calls Something to note: You cannot
         // update descriptor sets in the process of a current-recording command
         // buffers or else that becomes undefined behavior
-        // set0_resource.bind(current, main_graphics_pipeline.layout());
         std::array<const VkDescriptorSet, 1> descriptors = {
             set0_resource,
         };
@@ -584,9 +585,13 @@ main() {
                                  descriptors);
 
         // Drawing-call to render actual triangle to the screen
-        // vkCmdDraw(current, 3, 1, 0, 0);
-        vkCmdDrawIndexed(
-          current, static_cast<uint32_t>(indices.size()), 1, 0, 0, 0);
+        current.draw_indexed({
+          .index_count = static_cast<uint32_t>(indices.size()),
+          .instance_count = 1,
+          .first_index = 0,
+          .vertex_offset = 0,
+          .first_instance = 0,
+        });
 
         main_renderpass.end(current);
         current.end();

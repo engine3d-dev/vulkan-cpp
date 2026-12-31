@@ -334,7 +334,9 @@ main() {
         .usage = vk::buffer_usage::transfer_dst_bit |
                  vk::buffer_usage::vertex_buffer_bit,
     };
-    vk::buffer test_vbo(logical_device, vertices.size() * sizeof(vk::vertex_input), vertex_params);
+    vk::buffer test_vbo(logical_device,
+                        vertices.size() * sizeof(vk::vertex_input),
+                        vertex_params);
     test_vbo.transfer(span_vertices);
 
     // Creating index buffer
@@ -391,8 +393,13 @@ main() {
             current.bind_index_buffers32(test_ibo);
         }
 
-        vkCmdDrawIndexed(
-          current, static_cast<uint32_t>(indices.size()), 1, 0, 0, 0);
+        current.draw_indexed({
+          .index_count = static_cast<uint32_t>(indices.size()),
+          .instance_count = 1,
+          .first_index = 0,
+          .vertex_offset = 0,
+          .first_instance = 0,
+        });
 
         main_renderpass.end(current);
         current.end();

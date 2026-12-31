@@ -161,12 +161,23 @@ public:
 
     [[nodiscard]] uint32_t indices_size() const { return m_indices_size; }
 
-    void draw(const VkCommandBuffer& p_command) {
+    void draw(vk::command_buffer p_command) {
         if (m_has_indices) {
-            vkCmdDrawIndexed(p_command, m_indices_size, 1, 0, 0, 0);
+            p_command.draw_indexed({
+                .index_count = m_indices_size,
+                .instance_count = 1,
+                .first_index = 0,
+                .vertex_offset = 0,
+                .first_instance = 0,
+            });
         }
         else {
-            vkCmdDraw(p_command, m_indices_size, 1, 0, 0);
+            p_command.draw({
+                .vertex_count = m_indices_size,
+                .instance_count = 1,
+                .first_vertex = 0,
+                .first_instance = 0,
+            });
         }
     }
 

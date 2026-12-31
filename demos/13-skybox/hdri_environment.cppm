@@ -546,11 +546,13 @@ public:
                                       std::span<const uint64_t>(&offset, 1));
     }
 
-    void draw(const VkCommandBuffer& p_current) {
-        // bind(p_current);
-        // vkCmdDraw(p_current, m_skybox_vbo.size(), 1, 0, 0);
-        vkCmdDraw(p_current, m_skybox_vbo_size, 1, 0, 0);
-        // vkCmdDrawIndexed(p_current, 36, 1, 0, 0, 0);
+    void draw(vk::command_buffer p_command) {
+        p_command.draw({
+          .vertex_count = static_cast<uint32_t>(m_skybox_vbo_size),
+          .instance_count = 1,
+          .first_vertex = 0,
+          .first_instance = 0,
+        });
     }
 
     //! @brief Retreving the sample image of the environment map.

@@ -343,10 +343,6 @@ main() {
         presentation_queue.present_frame(current_frame);
     }
 
-    // TODO: Make the cleanup much saner. For now we are cleaning it up like
-    // Potentially bring back submit_resource_free([this](){ .. free stuff ..
-    // }); (???)
-    // this to ensure they are cleaned up in the proper order
     logical_device.wait();
     main_swapchain.destruct();
 
