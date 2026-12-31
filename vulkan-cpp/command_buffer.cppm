@@ -897,6 +897,300 @@ export namespace vk {
             }
 
             /**
+             * @brief performs vkCmdPipelineBarrier to handle transitioning
+             * image layouts
+             *
+             * @param p_command is the current command buffer to record the
+             * image layout transition
+             * @param p_format is the image format to make sure if there is a
+             * depth format available then request the aspect mask to include
+             * the stencil bit
+             * @param p_old is the source image layout transition from
+             * @param p_new is the destination image layout transition to.
+             *
+             *
+             * ```C++
+             *
+             * sample_image texture_image(logical_device, ...);
+             *
+             *
+             * texture_image.pipeline_barriers(temp_command, some_vk_format,
+             * VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+             *
+             * // do some operation during this transition image layout
+             * // such as copying from an buffer data to an image
+             * // staging_buffer.copy_to_image(...);
+             *
+             * texture_image.pipeline_barriers(temp_command, some_vk_format,
+             * VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+             * VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+             *
+             * ```
+             *
+             */
+            void pipeline_barriers(
+              const VkImage& p_image,
+              VkFormat p_format,
+              VkImageLayout p_old,
+              VkImageLayout p_new,
+              uint32_t p_aspect_mask = VK_IMAGE_ASPECT_COLOR_BIT,
+              uint32_t p_layer_count = 1) {
+
+                VkImageMemoryBarrier image_memory_barrier = {
+                    .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+                    .pNext = nullptr,
+                    .srcAccessMask = 0,
+                    .dstAccessMask = 0,
+                    .oldLayout = p_old,
+                    .newLayout = p_new,
+                    .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                    .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                    .image = p_image,
+                    .subresourceRange = {
+                        .aspectMask = static_cast<VkImageAspectFlags>(p_aspect_mask),
+                        .baseMipLevel = 0,
+                        .levelCount = 1,
+                        .baseArrayLayer = 0,
+                        .layerCount = p_layer_count,
+                    },
+                };
+
+                VkPipelineStageFlags source_stage = VK_PIPELINE_STAGE_NONE;
+                VkPipelineStageFlags dst_stages = VK_PIPELINE_STAGE_NONE;
+
+                if (p_new == VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL ||
+                    has_stencil_attachment(p_format)) {
+
+                    image_memory_barrier.subresourceRange.aspectMask =
+                      VK_IMAGE_ASPECT_DEPTH_BIT;
+
+                    // Assuming has_stencil_attachment(p_format) is defined
+                    // elsewhere works as the same as the if-statement, leaving
+                    // it here for testing purposes
+                    // image_memory_barrier.subresourceRange.aspectMask |=
+                    // has_stencil_attachment(p_format) ?
+                    // VK_IMAGE_ASPECT_STENCIL_BIT : VK_IMAGE_ASPECT_DEPTH_BIT;
+                    if (has_stencil_attachment(p_format)) {
+                        image_memory_barrier.subresourceRange.aspectMask |=
+                          VK_IMAGE_ASPECT_STENCIL_BIT;
+                    }
+                }
+                else {
+                    image_memory_barrier.subresourceRange.aspectMask =
+                      VK_IMAGE_ASPECT_COLOR_BIT;
+                }
+
+                // 3. Main Transition Logic using Combined Switch
+                const uint64_t current_layout =
+                  encode_imag_layout(p_old, p_new);
+
+                switch (current_layout) {
+
+                    // UNDEFINED -> SHADER_READ_ONLY_OPTIMAL
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_UNDEFINED,
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL): {
+                        image_memory_barrier.srcAccessMask = 0;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_SHADER_READ_BIT;
+                        source_stage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                        break;
+                    }
+
+                    // UNDEFINED -> GENERAL
+                    case encode_imag_layout(VK_IMAGE_LAYOUT_UNDEFINED,
+                                            VK_IMAGE_LAYOUT_GENERAL): {
+                        image_memory_barrier.srcAccessMask = 0;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_SHADER_READ_BIT;
+                        source_stage = VK_PIPELINE_STAGE_TRANSFER_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                        break;
+                    }
+
+                    // UNDEFINED -> TRANSFER_DST_OPTIMAL
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_UNDEFINED,
+                      VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL): {
+                        image_memory_barrier.srcAccessMask = 0;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_TRANSFER_WRITE_BIT;
+                        source_stage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_TRANSFER_BIT;
+                        break;
+                    }
+
+                    // SHADER_READ_ONLY_OPTIMAL -> TRANSFER_DST_OPTIMAL (Convert
+                    // back from read-only to transferr)
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                      VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL): {
+                        image_memory_barrier.srcAccessMask =
+                          VK_ACCESS_SHADER_READ_BIT;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_TRANSFER_WRITE_BIT;
+                        source_stage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_TRANSFER_BIT;
+                        break;
+                    }
+
+                    // TRANSFER_DST_OPTIMAL -> SHADER_READ_ONLY_OPTIMAL (Convert
+                    // from updateable texture to shader read-only)
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL): {
+                        image_memory_barrier.srcAccessMask =
+                          VK_ACCESS_TRANSFER_WRITE_BIT;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_SHADER_READ_BIT;
+                        source_stage = VK_PIPELINE_STAGE_TRANSFER_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                        break;
+                    }
+
+                    // UNDEFINED -> DEPTH_STENCIL_ATTACHMENT_OPTIMAL (Convert
+                    // depth texture from undefined state)
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_UNDEFINED,
+                      VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL): {
+                        image_memory_barrier.srcAccessMask = 0;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT |
+                          VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+                        source_stage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
+                        break;
+                    }
+
+                    // SHADER_READ_ONLY_OPTIMAL -> SHADER_READ_ONLY_OPTIMAL
+                    // (Wait for render pass to complete - Note: This case is
+                    // unusual but kept as per your original logic)
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL): {
+                        // Note: Your original code had conflicting
+                        // re-assignments for source_stage/dst_stages here. The
+                        // last pair of assignments is used.
+                        image_memory_barrier.srcAccessMask = 0;
+                        image_memory_barrier.dstAccessMask = 0;
+                        source_stage =
+                          VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                        break;
+                    }
+
+                    // SHADER_READ_ONLY_OPTIMAL -> COLOR_ATTACHMENT_OPTIMAL
+                    // (Convert back from read-only to color attachment)
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                      VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL): {
+                        image_memory_barrier.srcAccessMask =
+                          VK_ACCESS_SHADER_READ_BIT;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+                        source_stage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                        dst_stages =
+                          VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+                        break;
+                    }
+
+                    // COLOR_ATTACHMENT_OPTIMAL -> SHADER_READ_ONLY_OPTIMAL
+                    // (Convert from updateable color to shader read-only)
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL): {
+                        image_memory_barrier.srcAccessMask =
+                          VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_SHADER_READ_BIT;
+                        source_stage =
+                          VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                        break;
+                    }
+
+                    // SHADER_READ_ONLY_OPTIMAL ->
+                    // DEPTH_STENCIL_ATTACHMENT_OPTIMAL (Convert back from
+                    // read-only to depth attachment)
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                      VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL): {
+                        image_memory_barrier.srcAccessMask =
+                          VK_ACCESS_SHADER_READ_BIT;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+                        source_stage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+                        break;
+                    }
+
+                    // DEPTH_STENCIL_ATTACHMENT_OPTIMAL ->
+                    // SHADER_READ_ONLY_OPTIMAL (Convert from updateable depth
+                    // texture to shader read-only)
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL): {
+                        image_memory_barrier.srcAccessMask =
+                          VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_SHADER_READ_BIT;
+                        source_stage =
+                          VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                        break;
+                    }
+
+                    // LAYOUT_UNDEFINED -> COLOR_ATTACHMENT_OPTIMAL
+                    // Transition to a color attachment
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_UNDEFINED,
+                      VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL): {
+                        image_memory_barrier.srcAccessMask = 0;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+
+                        source_stage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+                        dst_stages =
+                          VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+                        break;
+                    }
+
+                    // COLOR_ATTACHMENT_OPTIMAL -> PRESENT_SRC_KHR
+                    // Transition from being a color attachment to being a
+                    // presentable operation
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                      VK_IMAGE_LAYOUT_PRESENT_SRC_KHR): {
+                        image_memory_barrier.srcAccessMask =
+                          VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+                        image_memory_barrier.dstAccessMask = 0;
+
+                        source_stage =
+                          VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT;
+                        break;
+                    }
+
+                    default: {
+                        // Unhandled Transition
+                        break;
+                    }
+                }
+
+                vkCmdPipelineBarrier(m_command_buffer,
+                                     source_stage,
+                                     dst_stages,
+                                     0, // dependencyFlags
+                                     0,
+                                     nullptr,
+                                     0,
+                                     nullptr,
+                                     1,
+                                     &image_memory_barrier);
+            }
+
+            /**
              * @brief Records one or more image memory barriers targeting an
              * image.
              *

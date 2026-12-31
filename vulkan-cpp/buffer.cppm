@@ -38,7 +38,8 @@ export namespace vk {
             buffer(const VkDevice& p_device,
                    uint64_t p_size_bytes,
                    const buffer_parameters& p_params)
-              : m_device(p_device), m_size_bytes(p_size_bytes) {
+              : m_device(p_device)
+              , m_size_bytes(p_size_bytes) {
                 construct(p_size_bytes, p_params);
             }
 
@@ -135,33 +136,6 @@ export namespace vk {
                                      &mapped),
                          "vkMapMemory");
                 memcpy(mapped, p_in_data.data(), p_in_data.size_bytes());
-                vkUnmapMemory(m_device, m_device_memory);
-            }
-
-            /**
-             * @brief writing uniforms that are represented into bytes
-             * @param p_data are the bytes to allow GPU to access
-             *
-             * Example Usage:
-             * ```C++
-             * buffers staging_buffer(logical_device, ...);
-             *
-             * std::array<uint8_t, 4> white_color = { 0xFF, 0xFF, 0xFF, 0xFF };
-             * staging_buffer.transfer(white_color);
-             * ```
-             *
-             */
-            void transfer(std::span<const uint8_t> p_data,
-                          uint32_t p_offset = 0) {
-                void* mapped = nullptr;
-                vk_check(vkMapMemory(m_device,
-                                     m_device_memory,
-                                     p_offset,
-                                     p_data.size_bytes(),
-                                     0,
-                                     &mapped),
-                         "vkMapMemory");
-                memcpy(mapped, p_data.data(), p_data.size_bytes());
                 vkUnmapMemory(m_device, m_device_memory);
             }
 
@@ -352,9 +326,7 @@ export namespace vk {
                   image_copies.data());
             }
 
-            [[nodiscard]] uint32_t size_bytes() const {
-                return m_size_bytes;
-            }
+            [[nodiscard]] uint32_t size_bytes() const { return m_size_bytes; }
 
             void destruct() {
                 if (m_handle != nullptr) {

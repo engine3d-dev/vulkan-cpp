@@ -23,6 +23,22 @@ export namespace vk {
         }
 
         /**
+         * We shift 32-bits to the high 32-bits for the old layout and OR the
+         * new layout lsb 32-bits additional to the shifted 32-bits
+         *
+         * This is to ensure the image layouts do not overlap and can be used to
+         * directly jump to set specific image loyouts rather then doing an
+         * if-statement originally to check for that
+         */
+        constexpr uint64_t encode_imag_layout(VkImageLayout p_old,
+                                              VkImageLayout p_new) {
+            // Shift the old_layout into the high 32 bits, and combine with
+            // new_layout in the low 32 bits.
+            return (static_cast<uint64_t>(p_old) << 32) |
+                   static_cast<uint64_t>(p_new);
+        }
+
+        /**
          * @brief Queries and populates an array using the two-call pattern.
          *
          * Used to avoid manual two-call function boilerplate
