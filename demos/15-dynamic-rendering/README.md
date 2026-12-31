@@ -346,7 +346,7 @@ current.begin_rendering(begin_params);
 
 main_graphics_pipeline.bind(current);
 
-p_command.draw({
+current.draw({
     .vertex_count = 3,
     .instance_count = 1,
     .first_vertex = 0,

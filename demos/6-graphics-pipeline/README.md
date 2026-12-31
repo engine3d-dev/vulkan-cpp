@@ -322,7 +322,7 @@ while (!glfwWindowShouldClose(window)) {
     main_graphics_pipeline.bind(current);
 
     // NEW: Add draw call here
-    p_command.draw({
+    current.draw({
         .vertex_count = 3,
         .instance_count = 1,
         .first_vertex = 0,

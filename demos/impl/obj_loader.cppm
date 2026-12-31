@@ -58,8 +58,11 @@ public:
     obj_model() = default;
     obj_model(const std::filesystem::path& p_filename,
               const VkDevice& p_device,
-              const vk::physical_device& p_physical) : m_device(p_device) {
-        m_memory_mask = p_physical.memory_properties(vk::memory_property::device_local_bit | vk::memory_property::host_visible_bit);
+              const vk::physical_device& p_physical)
+      : m_device(p_device) {
+        m_memory_mask =
+          p_physical.memory_properties(vk::memory_property::device_local_bit |
+                                       vk::memory_property::host_visible_bit);
         tinyobj::attrib_t attrib;
         std::vector<tinyobj::shape_t> shapes;
         std::vector<tinyobj::material_t> materials;
@@ -161,22 +164,22 @@ public:
 
     [[nodiscard]] uint32_t indices_size() const { return m_indices_size; }
 
-    void draw(vk::command_buffer p_command) {
+    void draw(vk::command_buffer& p_command) {
         if (m_has_indices) {
             p_command.draw_indexed({
-                .index_count = m_indices_size,
-                .instance_count = 1,
-                .first_index = 0,
-                .vertex_offset = 0,
-                .first_instance = 0,
+              .index_count = m_indices_size,
+              .instance_count = 1,
+              .first_index = 0,
+              .vertex_offset = 0,
+              .first_instance = 0,
             });
         }
         else {
             p_command.draw({
-                .vertex_count = m_indices_size,
-                .instance_count = 1,
-                .first_vertex = 0,
-                .first_instance = 0,
+              .vertex_count = m_indices_size,
+              .instance_count = 1,
+              .first_vertex = 0,
+              .first_instance = 0,
             });
         }
     }
@@ -194,17 +197,18 @@ private:
                      vk::buffer_usage::vertex_buffer_bit,
         };
 
-        m_vertex_buffer = vk::buffer(m_device, p_vertices.size_bytes(), vertex_params);
-
+        m_vertex_buffer =
+          vk::buffer(m_device, p_vertices.size_bytes(), vertex_params);
 
         // perform staging
 
         vk::buffer_parameters staging_params = {
             .memory_mask = m_memory_mask,
             .usage = vk::buffer_usage::transfer_src_bit |
-                        vk::buffer_usage::storage_buffer_bit,
+                     vk::buffer_usage::storage_buffer_bit,
         };
-        vk::buffer staging_buffer(m_device, p_vertices.size_bytes(), staging_params);
+        vk::buffer staging_buffer(
+          m_device, p_vertices.size_bytes(), staging_params);
         staging_buffer.transfer(p_vertices);
 
         // Retrieve the first queue
@@ -212,10 +216,8 @@ private:
         VkQueue temp_graphics_queue = nullptr;
         uint32_t queue_family_index = 0;
         uint32_t queue_index = 0;
-        vkGetDeviceQueue(m_device,
-                            queue_family_index,
-                            queue_index,
-                            &temp_graphics_queue);
+        vkGetDeviceQueue(
+          m_device, queue_family_index, queue_index, &temp_graphics_queue);
 
         // command_buffer_info
         vk::command_params enumerate_command_info = {
@@ -223,12 +225,12 @@ private:
             .queue_index = 0,
         };
         vk::command_buffer copy_command_buffer(m_device,
-                                            enumerate_command_info);
+                                               enumerate_command_info);
 
         copy_command_buffer.begin(vk::command_usage::one_time_submit);
 
         copy_command_buffer.copy_buffer(
-            staging_buffer, m_vertex_buffer, p_vertices.size_bytes());
+          staging_buffer, m_vertex_buffer, p_vertices.size_bytes());
 
         copy_command_buffer.end();
         VkCommandBuffer temp = copy_command_buffer;
@@ -252,7 +254,8 @@ private:
             .usage = vk::buffer_usage::index_buffer_bit,
         };
 
-        m_index_buffer = vk::buffer(m_device, p_indices.size_bytes(), index_params);
+        m_index_buffer =
+          vk::buffer(m_device, p_indices.size_bytes(), index_params);
         m_index_buffer.transfer(p_indices);
     }
 

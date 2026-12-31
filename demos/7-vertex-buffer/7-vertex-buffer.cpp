@@ -307,7 +307,9 @@ main() {
         .usage = vk::buffer_usage::transfer_dst_bit |
                  vk::buffer_usage::vertex_buffer_bit,
     };
-    vk::buffer test_vbo(logical_device, vertices.size() * sizeof(vk::vertex_input), vertex_params);
+    vk::buffer test_vbo(logical_device,
+                        vertices.size() * sizeof(vk::vertex_input),
+                        vertex_params);
 
     while (!glfwWindowShouldClose(window)) {
         glfwPollEvents();
@@ -332,11 +334,11 @@ main() {
         main_graphics_pipeline.bind(current);
 
         // Drawing-call to render actual triangle to the screen
-        p_command.draw({
-            .vertex_count = 3,
-            .instance_count = 1,
-            .first_vertex = 0,
-            .first_instance = 0,
+        current.draw({
+          .vertex_count = 3,
+          .instance_count = 1,
+          .first_vertex = 0,
+          .first_instance = 0,
         });
 
         main_renderpass.end(current);
