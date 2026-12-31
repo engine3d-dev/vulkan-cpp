@@ -166,7 +166,8 @@ export namespace vk {
              */
             void end() {
                 m_begin_end_count++;
-                vkEndCommandBuffer(m_command_buffer);
+                vk_check(vkEndCommandBuffer(m_command_buffer),
+                         "vkEndCommandBuffer");
             }
 
             void set_rendering_input_attachment_indices(
@@ -264,47 +265,56 @@ export namespace vk {
                     };
                 }
 
-                // Loading and setting depth attachments (if any are set)
-                rendering_attachment depth_attach =
-                  p_parameters.depth_attachment;
-                VkRenderingAttachmentInfo depth_attachment = {
-                    .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-                    .pNext = nullptr,
-                    .imageView = depth_attach.image_view,
-                    .imageLayout =
-                      static_cast<VkImageLayout>(depth_attach.layout),
-                    .resolveMode = static_cast<VkResolveModeFlagBits>(
-                      depth_attach.resolve_mode),
-                    .resolveImageView = depth_attach.resolve_image_view,
-                    .resolveImageLayout = static_cast<VkImageLayout>(
-                      depth_attach.resolve_image_layout),
-                    .loadOp =
-                      static_cast<VkAttachmentLoadOp>(depth_attach.load),
-                    .storeOp =
-                      static_cast<VkAttachmentStoreOp>(depth_attach.store),
-                    .clearValue = depth_attach.depth_values,
-                };
+                // Set the depth attachment if the image for it has been set
+                VkRenderingAttachmentInfo depth_attachment = {};
+                VkRenderingAttachmentInfo stencil_attachment = {};
 
-                // Loading and setting stencil attachments (if any are set)
-                rendering_attachment stencil_attach =
-                  p_parameters.stencil_attachment;
-                VkRenderingAttachmentInfo stencil_attachment = {
-                    .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-                    .pNext = nullptr,
-                    .imageView = stencil_attach.image_view,
-                    .imageLayout =
-                      static_cast<VkImageLayout>(stencil_attach.layout),
-                    .resolveMode = static_cast<VkResolveModeFlagBits>(
-                      stencil_attach.resolve_mode),
-                    .resolveImageView = stencil_attach.resolve_image_view,
-                    .resolveImageLayout = static_cast<VkImageLayout>(
-                      stencil_attach.resolve_image_layout),
-                    .loadOp =
-                      static_cast<VkAttachmentLoadOp>(stencil_attach.load),
-                    .storeOp =
-                      static_cast<VkAttachmentStoreOp>(stencil_attach.store),
-                    .clearValue = stencil_attach.depth_values,
-                };
+                if (p_parameters.depth_attachment.image_view != nullptr) {
+                    rendering_attachment depth_attach =
+                      p_parameters.depth_attachment;
+
+                    depth_attachment = {
+                        .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+                        .pNext = nullptr,
+                        .imageView = depth_attach.image_view,
+                        .imageLayout =
+                          static_cast<VkImageLayout>(depth_attach.layout),
+                        .resolveMode = static_cast<VkResolveModeFlagBits>(
+                          depth_attach.resolve_mode),
+                        .resolveImageView = depth_attach.resolve_image_view,
+                        .resolveImageLayout = static_cast<VkImageLayout>(
+                          depth_attach.resolve_image_layout),
+                        .loadOp =
+                          static_cast<VkAttachmentLoadOp>(depth_attach.load),
+                        .storeOp =
+                          static_cast<VkAttachmentStoreOp>(depth_attach.store),
+                        .clearValue = depth_attach.depth_values,
+                    };
+                }
+
+                // Set the stencil attachment if any has been set
+                if (p_parameters.stencil_attachment.image_view != nullptr) {
+                    rendering_attachment stencil_attach =
+                      p_parameters.stencil_attachment;
+
+                    stencil_attachment = {
+                        .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+                        .pNext = nullptr,
+                        .imageView = stencil_attach.image_view,
+                        .imageLayout =
+                          static_cast<VkImageLayout>(stencil_attach.layout),
+                        .resolveMode = static_cast<VkResolveModeFlagBits>(
+                          stencil_attach.resolve_mode),
+                        .resolveImageView = stencil_attach.resolve_image_view,
+                        .resolveImageLayout = static_cast<VkImageLayout>(
+                          stencil_attach.resolve_image_layout),
+                        .loadOp =
+                          static_cast<VkAttachmentLoadOp>(stencil_attach.load),
+                        .storeOp = static_cast<VkAttachmentStoreOp>(
+                          stencil_attach.store),
+                        .clearValue = stencil_attach.depth_values,
+                    };
+                }
 
                 VkRenderingInfo rendering_begin_info = {
                     .sType = VK_STRUCTURE_TYPE_RENDERING_INFO_KHR,
@@ -316,11 +326,12 @@ export namespace vk {
                     .viewMask = p_parameters.view_mask,
                     .colorAttachmentCount =
                       static_cast<uint32_t>(color_attachments.size()),
-                    .pColorAttachments = color_attachments.data(),
+                    .pColorAttachments = color_attachments.empty()
+                                           ? nullptr
+                                           : color_attachments.data(),
                     .pDepthAttachment = &depth_attachment,
                     .pStencilAttachment = &stencil_attachment,
                 };
-
                 vkCmdBeginRendering(m_command_buffer, &rendering_begin_info);
             }
 
@@ -788,7 +799,7 @@ export namespace vk {
                 vkCmdDrawIndirect(
                   m_command_buffer, p_buffer, p_offset, p_draw_count, p_stride);
             }
-            
+
             void draw_indexed_indirect(const VkBuffer& p_buffer,
                                        uint64_t p_offset,
                                        uint32_t p_draw_count,
@@ -1487,7 +1498,7 @@ export namespace vk {
                         .dstStageMask =
                           static_cast<VkPipelineStageFlags2>(barrier.dst_stage),
                         .dstAccessMask =
-                          static_cast<VkAccessFlags>(barrier.dst_access),
+                          static_cast<VkAccessFlags2>(barrier.dst_access),
                         .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
                         .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
                         .buffer = barrier.buffer,
