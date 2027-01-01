@@ -29,7 +29,6 @@ import vk;
 import obj_loader;
 import stb_image;
 
-
 static VKAPI_ATTR VkBool32 VKAPI_CALL
 debug_callback(
   [[maybe_unused]] VkDebugUtilsMessageSeverityFlagBitsEXT p_message_severity,
@@ -74,7 +73,6 @@ struct push_constant_data {
     uint32_t texture_index = 0;
     uint64_t global_ubo_addr = 0;
 };
-
 
 int
 main() {
