@@ -4,8 +4,8 @@ module;
 #include <filesystem>
 #include <print>
 #include <span>
-#include <source_location>
 #include <vector>
+#include <expected>
 
 export module vk:utilities;
 
@@ -20,6 +20,108 @@ export namespace vk {
                              p_name,
                              static_cast<int>(p_result));
             }
+        }
+
+        /**
+         * We shift 32-bits to the high 32-bits for the old layout and OR the
+         * new layout lsb 32-bits additional to the shifted 32-bits
+         *
+         * This is to ensure the image layouts do not overlap and can be used to
+         * directly jump to set specific image loyouts rather then doing an
+         * if-statement originally to check for that
+         */
+        constexpr uint64_t encode_imag_layout(VkImageLayout p_old,
+                                              VkImageLayout p_new) {
+            // Shift the old_layout into the high 32 bits, and combine with
+            // new_layout in the low 32 bits.
+            return (static_cast<uint64_t>(p_old) << 32) |
+                   static_cast<uint64_t>(p_new);
+        }
+
+        /**
+         * @brief Queries and populates an array using the two-call pattern.
+         *
+         * Used to avoid manual two-call function boilerplate
+         *
+         * @tparam T Element type of `results`
+         * @tparam F Callable returning `VkResult`.
+         * @tparam Ts Prefxi arguments passed before `&count` and
+         * `results.data()`.
+         *
+         * @param f Vulkan function
+         * @param init Fills values passed to `results.resize(count, init)`.
+         * @param ts Prefix arguments forwarded to `f` (like VkInstance)
+         *
+         * @return Elements written by f.
+         * @throws std::runtime_error If `err` is non-zero once exited from the
+         * loop.
+         *
+         */
+        template<typename T, typename F, typename... Ts>
+        std::expected<std::vector<T>, VkResult> query(F&& f,
+                                                      T init,
+                                                      Ts&&... ts) {
+            uint32_t count = 32;
+            uint32_t max_iterations = 5;
+            uint32_t iteration_count = 0;
+            std::vector<T> results;
+            VkResult err = VK_INCOMPLETE;
+
+            while (err == VK_INCOMPLETE and iteration_count < max_iterations) {
+                count *= 2;
+                results.resize(count, init);
+                err = f(ts..., &count, results.data());
+                results.resize(count);
+                iteration_count++;
+            }
+
+            if (err) {
+                return std::unexpected(err);
+            }
+
+            return results;
+        }
+
+        /**
+         * @brief Turns span of elements of type T into a raw pointer and
+         * byte-length window for the host address to be aware about.
+         *
+         * It does not copy or own the data, so memory must be valid and mapped
+         * until GPU call finishes.
+         *
+         * Skips alignment or slot-stride checks, letting the layout correctness
+         * be up to the caller.
+         *
+         */
+        template<typename T>
+        ext::host_address_range to_host_range(std::span<T> p_data) {
+            return ext::host_address_range{
+                .address = reinterpret_cast<void*>(p_data.data()),
+                .size = p_data.size_bytes(),
+            };
+        }
+
+        /**
+         * Retrieves the first slot from the list of slots, returning an empty
+         * range if there are none.
+         *
+         * NEver merges or checks later slots, therefore you need to bind
+         * multiple slots you must specify each of those slots and how those
+         * will be mapped.
+         *
+         */
+        template<typename Byte>
+            requires(std::is_same_v<std::remove_cv_t<Byte>, std::byte>)
+        ext::host_address_range to_host_range(
+          std::span<const std::span<Byte>> p_slots) {
+            if (p_slots.empty()) {
+                return {};
+            }
+            const auto& slot = p_slots.front();
+            return ext::host_address_range{
+                .address = static_cast<void*>(slot.data()),
+                .size = slot.size_bytes(),
+            };
         }
 
         VkSemaphore create_semaphore(const VkDevice& p_device) {
@@ -145,6 +247,35 @@ export namespace vk {
             using T = std::underlying_type_t<shader_stage>;
             return static_cast<shader_stage>(static_cast<T>(p_lhs) |
                                              static_cast<T>(p_rhs));
+        }
+
+        inline v2::pipeline_stage_flags operator|(
+          v2::pipeline_stage_flags p_lhs,
+          v2::pipeline_stage_flags p_rhs) {
+            // Lets us truncate the underlying type of the enum (class) to allow
+            // it to be bitwise OR'd
+            using T = std::underlying_type_t<v2::pipeline_stage_flags>;
+            return static_cast<v2::pipeline_stage_flags>(static_cast<T>(p_lhs) |
+                                                         static_cast<T>(p_rhs));
+        }
+
+        inline v2::access_flags operator|(v2::access_flags p_lhs,
+                                          v2::access_flags p_rhs) {
+            // Lets us truncate the underlying type of the enum (class) to allow
+            // it to be bitwise OR'd
+            using T = std::underlying_type_t<v2::access_flags>;
+            return static_cast<v2::access_flags>(static_cast<T>(p_lhs) |
+                                                 static_cast<T>(p_rhs));
+        }
+
+        inline descriptor_layout_flags operator|(
+          descriptor_layout_flags p_lhs,
+          descriptor_layout_flags p_rhs) {
+            // Lets us truncate the underlying type of the enum (class) to allow
+            // it to be bitwise OR'd
+            using T = std::underlying_type_t<descriptor_layout_flags>;
+            return static_cast<descriptor_layout_flags>(static_cast<T>(p_lhs) |
+                                                        static_cast<T>(p_rhs));
         }
 
     }; // end of version namespace

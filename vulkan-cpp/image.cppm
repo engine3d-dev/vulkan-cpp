@@ -23,9 +23,7 @@ export namespace vk {
              * @brief Perform loading operations specific to the implementation
              * of this interface
              */
-            bool load(std::string_view p_path, texture_params p_params) {
-                return image_load(p_path, p_params);
-            }
+            bool load(std::string_view p_path) { return image_load(p_path); }
 
             /**
              * @brief Read you the bytes read from the specific image loading
@@ -42,7 +40,7 @@ export namespace vk {
             [[nodiscard]] image_extent extent() const { return image_extent(); }
 
         protected:
-            virtual bool image_load(std::string_view, texture_params) = 0;
+            virtual bool image_load(std::string_view) = 0;
 
             virtual std::span<const uint8_t> image_read() const = 0;
 

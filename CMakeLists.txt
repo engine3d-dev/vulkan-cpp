@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 4.0)
+cmake_minimum_required(VERSION 4.5)
 
 # Generate compile commands for anyone using our libraries.
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -48,32 +48,14 @@ target_sources(${PROJECT_NAME} PUBLIC
     vulkan-cpp/pipeline.cppm
     vulkan-cpp/compute_pipeline.cppm
     vulkan-cpp/buffer.cppm
-    vulkan-cpp/vertex_buffer.cppm
-    vulkan-cpp/buffer16.cppm
-    vulkan-cpp/buffer32.cppm
-    vulkan-cpp/index_buffer.cppm
     vulkan-cpp/uniform_buffer.cppm
     vulkan-cpp/descriptor_resource.cppm
     vulkan-cpp/texture.cppm
     vulkan-cpp/dyn/buffer.cppm
     vulkan-cpp/image.cppm
     vulkan-cpp/timeline_semaphore.cppm
-)
-
-install(
-    TARGETS ${PROJECT_NAME}
-    EXPORT vulkan-cpp_targets
-    FILE_SET CXX_MODULES DESTINATION "."
-    LIBRARY DESTINATION "lib"
-    ARCHIVE DESTINATION "lib"
-    CXX_MODULES_BMI DESTINATION "bmi"
-)
-
-install(
-    EXPORT vulkan-cpp_targets
-    FILE "vulkan-cpp-config.cmake"
-    DESTINATION "lib/cmake"
-    CXX_MODULES_DIRECTORY "cxx-modules"
+    vulkan-cpp/debug/instance_extension_loader.cppm
+    vulkan-cpp/debug/debug_message_dispatcher.cppm
 )
 
 # Always run this custom target by making it depend on ALL

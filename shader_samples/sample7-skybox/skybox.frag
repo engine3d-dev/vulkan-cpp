@@ -1,3 +1,4 @@
+// Comment to use the HDRI, otherwise leave this commented when using skybox (6-face)
 #version 450
 
 layout (location=0) in vec3 TexCoords;
@@ -9,13 +10,15 @@ layout(set = 0, binding = 1) uniform samplerCube cubeSampler;
 void main() {
 	out_Color = texture(cubeSampler, TexCoords);
 }
+
+// Uncomment when using HDRI
 // #version 450
 
 // layout (location=0) in vec3 TexCoords; // Direction vector from vertex shader
 
 // layout (location=0) out vec4 out_Color;
 
-// layout(set = 0, binding = 1) uniform samplerCube cubeSampler;
+// layout(set = 0, binding = 1) uniform sampler2D cubeSampler;
 
 // // Constants to convert direction to spherical UVs
 // const vec2 invAtan = vec2(0.1591, 0.3183); // 1.0 / (2.0 * PI), 1.0 / PI

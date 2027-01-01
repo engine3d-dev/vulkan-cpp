@@ -9,7 +9,7 @@ class Demo(ConanFile):
 
     # Putting all of your build-related dependencies here
     def build_requirements(self):
-        self.tool_requires("cmake/[^4.0.0]")
+        self.tool_requires("cmake/[^4.5.0]")
         self.tool_requires("ninja/[^1.3.0]")
         self.tool_requires("engine3d-cmake-utils/6.0")
 
@@ -21,7 +21,7 @@ class Demo(ConanFile):
         self.requires("glm/1.0.1")
         self.requires("stb/cci.20230920")
         self.requires("tinyobjloader/2.0.0-rc10")
-        self.requires("vulkan-cpp/6.3")
+        self.requires("vulkan-cpp/6.4")
 
     def build(self):
         cmake = CMake(self)

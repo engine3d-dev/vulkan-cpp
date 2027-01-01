@@ -5,6 +5,7 @@ module;
 #include <vector>
 #include <fstream>
 #include <filesystem>
+#include <unordered_map>
 
 export module vk:shader_resource;
 
@@ -36,8 +37,79 @@ export namespace vk {
               : m_device(p_device) {
                 m_shader_module_handlers.resize(p_sources.size());
 
+                std::vector<VkDescriptorSetAndBindingMappingEXT>
+                  descriptor_and_binding_mappings;
+                descriptor_and_binding_mappings.reserve(p_sources.size());
+
+                // <index, mappings>
+                std::unordered_map<
+                  uint32_t,
+                  std::vector<VkDescriptorSetAndBindingMappingEXT>>
+                  descriptor_and_binding_mappings_lookup;
+
+                std::vector<VkShaderDescriptorSetAndBindingMappingInfoEXT>
+                  descriptor_mapping_infos(
+                    p_sources.size(),
+                    VkShaderDescriptorSetAndBindingMappingInfoEXT{
+                      .sType =
+                        VK_STRUCTURE_TYPE_SHADER_DESCRIPTOR_SET_AND_BINDING_MAPPING_INFO_EXT,
+                      .pNext = nullptr,
+                      .mappingCount = 0,
+                      .pMappings = nullptr,
+                    });
+
                 for (size_t i = 0; i < p_sources.size(); i++) {
-                    const shader_source shader_src = p_sources[i];
+                    // Skip if next_ptr wasnt assigned
+                    if (p_sources[i].next_ptr == nullptr) {
+                        continue;
+                    }
+
+                    void* ptr = p_sources[i].next_ptr;
+                    ext::shader_descriptor_and_binding_mapping_info*
+                      mapping_info_ptr = static_cast<
+                        ext::shader_descriptor_and_binding_mapping_info*>(ptr);
+                    descriptor_and_binding_mappings_lookup[i].reserve(
+                      mapping_info_ptr->mappings.size());
+
+                    // Iterate all set and binding mappings
+                    for (const auto& mapping : mapping_info_ptr->mappings) {
+                        VkDescriptorSetAndBindingMappingEXT set_and_mappings = {
+                            .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_AND_BINDING_MAPPING_EXT,
+                            .pNext = nullptr,
+                            .descriptorSet = mapping.descriptor_set,
+                            .firstBinding = mapping.first_binding,
+                            .bindingCount = mapping.binding_count,
+                            .resourceMask = static_cast<VkSpirvResourceTypeFlagsEXT>(mapping.resource_mask),
+                            .source = static_cast<VkDescriptorMappingSourceEXT>(mapping.source),
+                            .sourceData = {
+                                .constantOffset = {
+                                    .heapOffset = mapping.source_data. constant_offset.heap_offset,
+                                    .heapArrayStride = mapping.source_data. constant_offset.heap_array_stride,
+                                    // .pEmbeddedStride = ..., // TODO: Add later
+                                    .samplerHeapOffset = mapping.source_data. constant_offset.sampler_heap_offset,
+                                    .samplerHeapArrayStride = mapping.source_data. constant_offset.sampler_heap_array_stride,
+                                },
+                            },
+                       };
+
+                        descriptor_and_binding_mappings_lookup[i].emplace_back(
+                          set_and_mappings);
+                    }
+
+                    descriptor_mapping_infos[i] = {
+                        .sType =
+                          VK_STRUCTURE_TYPE_SHADER_DESCRIPTOR_SET_AND_BINDING_MAPPING_INFO_EXT,
+                        .mappingCount = static_cast<uint32_t>(
+                          descriptor_and_binding_mappings_lookup[i].size()),
+                        .pMappings =
+                          descriptor_and_binding_mappings_lookup[i].empty()
+                            ? nullptr
+                            : descriptor_and_binding_mappings_lookup[i].data(),
+                    };
+                }
+
+                for (size_t i = 0; i < p_sources.size(); i++) {
+                    shader_source shader_src = p_sources[i];
                     std::vector<char> blob =
                       compile_binary_shader_source(shader_src);
 
@@ -63,6 +135,10 @@ export namespace vk {
                                            &m_shader_module_handlers[i].module),
                       "vkCreateShaderModule");
                     m_shader_module_handlers[i].stage = shader_src.stage;
+                    m_shader_module_handlers[i].next_ptr =
+                      (shader_src.next_ptr != nullptr)
+                        ? &descriptor_mapping_infos[i]
+                        : nullptr;
                 }
 
                 m_is_resource_valid = true;

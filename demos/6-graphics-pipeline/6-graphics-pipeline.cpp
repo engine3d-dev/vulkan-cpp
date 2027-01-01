@@ -92,7 +92,7 @@ main() {
 
     vk::application_params config = {
         .name = "vulkan instance",
-        .version = vk::api_version::vk_1_3, // specify to using vulkan 1.3
+        .version = vk::api_version::vk_1_4, // set specific vulkan version
         .validations =
           validation_layers, // .validation takes in a std::span<const char*>
         .extensions =
@@ -175,10 +175,7 @@ main() {
             .format = surface_properties.format.format,
             .memory_mask = physical_device.memory_properties(
               vk::memory_property::device_local_bit),
-            .aspect = vk::image_aspect_flags::color_bit,
             .usage = vk::image_usage::color_attachment_bit,
-            .mip_levels = 1,
-            .layer_count = 1,
         };
 
         swapchain_images[i] =
@@ -307,7 +304,12 @@ main() {
         main_graphics_pipeline.bind(current);
 
         // Drawing-call to render actual triangle to the screen
-        vkCmdDraw(current, 3, 1, 0, 0);
+        current.draw({
+          .vertex_count = 3,
+          .instance_count = 1,
+          .first_vertex = 0,
+          .first_instance = 0,
+        });
 
         main_renderpass.end(current);
         current.end();

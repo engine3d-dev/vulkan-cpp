@@ -24,8 +24,6 @@
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/hash.hpp>
 
-#include <tiny_obj_loader.h>
-
 import vk;
 
 static VKAPI_ATTR VkBool32 VKAPI_CALL
@@ -42,169 +40,6 @@ struct global_uniform {
     glm::mat4 model;
     glm::mat4 view;
     glm::mat4 proj;
-};
-
-template<typename T, typename... Rest>
-void
-hash_combine(size_t& seed, const T& v, const Rest&... rest) {
-    seed ^= std::hash<T>()(v) + 0x9e3779b9 + (seed << 6) + (seed << 2);
-    (hash_combine(seed, rest), ...);
-}
-
-namespace std {
-
-    template<>
-    struct hash<vk::vertex_input> {
-        size_t operator()(const vk::vertex_input& vertex) const {
-            size_t seed = 0;
-            hash_combine(
-              seed, vertex.position, vertex.color, vertex.normals, vertex.uv);
-            return seed;
-        }
-    };
-}
-
-// Part of this demo for loading a 3D .obj model
-class obj_model {
-public:
-    obj_model() = default;
-    obj_model(const std::filesystem::path& p_filename,
-              const VkDevice& p_device,
-              const vk::physical_device& p_physical) {
-        tinyobj::attrib_t attrib;
-        std::vector<tinyobj::shape_t> shapes;
-        std::vector<tinyobj::material_t> materials;
-        std::string warn, err;
-
-        //! @note If we return the constructor then we can check if the mesh
-        //! loaded successfully
-        //! @note We also receive hints if the loading is successful!
-        //! @note Return default constructor automatically returns false means
-        //! that mesh will return the boolean as false because it wasnt
-        //! successful
-        if (!tinyobj::LoadObj(&attrib,
-                              &shapes,
-                              &materials,
-                              &warn,
-                              &err,
-                              p_filename.string().c_str())) {
-            std::println("Could not load model from path {}",
-                         p_filename.string());
-            m_is_loaded = false;
-            return;
-        }
-
-        std::vector<vk::vertex_input> vertices;
-        std::vector<uint32_t> indices;
-        std::unordered_map<vk::vertex_input, uint32_t> unique_vertices{};
-
-        for (const auto& shape : shapes) {
-            for (const auto& index : shape.mesh.indices) {
-                vk::vertex_input vertex{};
-
-                // vertices.push_back(vertex);
-                if (!unique_vertices.contains(vertex)) {
-                    unique_vertices[vertex] =
-                      static_cast<uint32_t>(vertices.size());
-                    vertices.push_back(vertex);
-                }
-
-                if (index.vertex_index >= 0) {
-                    vertex.position = {
-                        attrib.vertices[3 * index.vertex_index + 0],
-                        attrib.vertices[3 * index.vertex_index + 1],
-                        attrib.vertices[3 * index.vertex_index + 2]
-                    };
-
-                    vertex.color = {
-                        attrib.colors[3 * index.vertex_index + 0],
-                        attrib.colors[3 * index.vertex_index + 1],
-                        attrib.colors[3 * index.vertex_index + 2]
-                    };
-                }
-
-                if (index.normal_index >= 0) {
-                    vertex.normals = {
-                        attrib.normals[3 * index.normal_index + 0],
-                        attrib.normals[3 * index.normal_index + 1],
-                        attrib.normals[3 * index.normal_index + 2]
-                    };
-                }
-
-                if (index.texcoord_index >= 0) {
-                    vertex.uv = {
-                        attrib.texcoords[2 * index.texcoord_index + 0],
-                        1.0f - attrib.texcoords[2 * index.texcoord_index + 1]
-                    };
-                }
-
-                if (!unique_vertices.contains(vertex)) {
-                    unique_vertices[vertex] =
-                      static_cast<uint32_t>(vertices.size());
-                    vertices.push_back(vertex);
-                }
-
-                indices.push_back(unique_vertices[vertex]);
-            }
-        }
-
-        m_has_indices = (indices.size() > 0) ? true : false;
-
-        if (m_has_indices) {
-            m_indices_size = indices.size();
-        }
-        m_indices_size = vertices.size();
-        m_indices_size = indices.size();
-
-        vk::buffer_parameters vertex_params = {
-            .memory_mask = p_physical.memory_properties(
-              vk::memory_property::device_local_bit),
-            .usage = vk::buffer_usage::transfer_dst_bit |
-                     vk::buffer_usage::vertex_buffer_bit,
-        };
-
-        vk::buffer_parameters index_params = {
-            .memory_mask = p_physical.memory_properties(
-              vk::memory_property::host_visible_bit |
-              vk::memory_property::host_cached_bit),
-            .usage = vk::buffer_usage::index_buffer_bit,
-        };
-
-        m_vertex_buffer = vk::vertex_buffer(p_device, vertices, vertex_params);
-        m_index_buffer = vk::index_buffer(p_device, indices, index_params);
-        m_is_loaded = true;
-    }
-
-    [[nodiscard]] bool loaded() const { return m_is_loaded; }
-
-    [[nodiscard]] VkBuffer vertex_handle() const { return m_vertex_buffer; }
-
-    [[nodiscard]] VkBuffer index_handle() const { return m_index_buffer; }
-
-    [[nodiscard]] bool has_indices() const { return m_has_indices; }
-
-    [[nodiscard]] uint32_t indices_size() const { return m_indices_size; }
-
-    void draw(const VkCommandBuffer& p_command) {
-        if (m_has_indices) {
-            vkCmdDrawIndexed(p_command, m_indices_size, 1, 0, 0, 0);
-        }
-        else {
-            vkCmdDraw(p_command, m_indices_size, 1, 0, 0);
-        }
-    }
-
-    void destruct() {
-        m_vertex_buffer.destruct();
-        m_index_buffer.destruct();
-    }
-
-private:
-    bool m_is_loaded = false;
-    bool m_has_indices = false;
-    uint32_t m_indices_size = 0;
-    vk::vertex_buffer m_vertex_buffer{};
-    vk::index_buffer m_index_buffer{};
 };
 
 std::vector<const char*>
@@ -275,7 +110,7 @@ main() {
 
     vk::application_params config = {
         .name = "vulkan instance",
-        .version = vk::api_version::vk_1_3, // specify to using vulkan 1.3
+        .version = vk::api_version::vk_1_4, // set specific vulkan version
         .validations =
           validation_layers, // .validation takes in a std::span<const char*>
         .extensions =
@@ -370,8 +205,6 @@ main() {
     VkExtent2D swapchain_extent = surface_properties.capabilities.currentExtent;
 
     // Setting up the images
-    uint32_t layer_count = 1;
-    uint32_t mip_levels = 1;
     for (uint32_t i = 0; i < swapchain_images.size(); i++) {
         vk::image_params swapchain_image_config = {
             .extent = { .width = swapchain_extent.width,
@@ -379,10 +212,7 @@ main() {
             .format = surface_properties.format.format,
             .memory_mask = physical_device.memory_properties(
               vk::memory_property::device_local_bit),
-            .aspect = vk::image_aspect_flags::color_bit,
             .usage = vk::image_usage::color_attachment_bit,
-            .mip_levels = 1,
-            .layer_count = 1,
         };
 
         swapchain_images[i] =
@@ -396,10 +226,8 @@ main() {
             .format = depth_format,
             .memory_mask = physical_device.memory_properties(
               vk::memory_property::device_local_bit),
-            .aspect = vk::image_aspect_flags::depth_bit,
+            .aspect_mask = vk::image_aspect_flags::depth_bit,
             .usage = vk::image_usage::depth_stencil_bit,
-            .mip_levels = 1,
-            .layer_count = 1,
         };
         swapchain_depth_images[i] =
           vk::sample_image(logical_device, image_config);
@@ -493,7 +321,9 @@ main() {
 
         // pipeline barrier for color attachment to transition from undefined to
         // color optimal layout
+
         vk::v2::image_memory_barrier color_memory_barrier = {
+            .image = swapchain_images[current_frame],
             .src_stage_mask  = vk::v2::pipeline_stage_flags::top_of_pipe,
             .src_access_mask = vk::v2::access_flags::memory_read_bit,
             .dst_stage_mask  = vk::v2::pipeline_stage_flags::color_attachment_output,
@@ -504,12 +334,13 @@ main() {
                 .aspect_mask = vk::image_aspect_flags::color_bit,
             },
         };
-        swapchain_images[current_frame].pipeline_barriers(
-          current, std::views::single(color_memory_barrier));
+
+        current.pipeline_barriers(std::views::single(color_memory_barrier));
 
         // pipeline barrier for depth attachment to transition from undefined to
         // depth optimal layout
         vk::v2::image_memory_barrier image_depth_memory_barrier = {
+            .image = swapchain_depth_images[current_frame],
             .src_stage_mask  = vk::v2::pipeline_stage_flags::top_of_pipe,
             .src_access_mask = vk::v2::access_flags::memory_read_bit,
             .dst_stage_mask  = vk::v2::pipeline_stage_flags::early_fragment_shader_bit,
@@ -520,8 +351,8 @@ main() {
                 .aspect_mask = vk::image_aspect_flags::depth_bit | vk::image_aspect_flags::stencil_bit,
             },
         };
-        swapchain_depth_images[current_frame].pipeline_barriers(
-          current, std::views::single(image_depth_memory_barrier));
+        current.pipeline_barriers(
+          std::views::single(image_depth_memory_barrier));
 
         vk::rendering_attachment color_render_attachment = {
             .image_view = swapchain_images[current_frame].image_view(),
@@ -578,7 +409,13 @@ main() {
         current.begin_rendering(begin_params);
 
         main_graphics_pipeline.bind(current);
-        vkCmdDraw(current, 3, 1, 0, 0);
+
+        current.draw({
+          .vertex_count = 3,
+          .instance_count = 1,
+          .first_vertex = 0,
+          .first_instance = 0,
+        });
 
         current.end_rendering();
 
@@ -586,6 +423,7 @@ main() {
         // optimal to present src layout reusing image_memory_barrier variable
         // to set the new layout transition for the color attachment
         color_memory_barrier = {
+            .image = swapchain_images[current_frame],
             .src_stage_mask  = vk::v2::pipeline_stage_flags::color_attachment_output,
             .src_access_mask = vk::v2::access_flags::color_attachment_write_bit,
             .dst_stage_mask  = vk::v2::pipeline_stage_flags::bottom_of_pipe,
@@ -596,8 +434,7 @@ main() {
                 .aspect_mask = vk::image_aspect_flags::color_bit,
             },
         };
-        swapchain_images[current_frame].pipeline_barriers(
-          current, std::views::single(color_memory_barrier));
+        current.pipeline_barriers(std::views::single(color_memory_barrier));
 
         current.end();
 

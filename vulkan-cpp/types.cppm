@@ -432,6 +432,92 @@ export namespace vk {
             bits_max_enum = VK_IMAGE_ASPECT_FLAG_BITS_MAX_ENUM
         };
 
+        enum class object_type : uint64_t {
+            unknown = VK_OBJECT_TYPE_UNKNOWN,
+            instance = VK_OBJECT_TYPE_INSTANCE,
+            physical_device = VK_OBJECT_TYPE_PHYSICAL_DEVICE,
+            device = VK_OBJECT_TYPE_DEVICE,
+            queue = VK_OBJECT_TYPE_QUEUE,
+            semaphore = VK_OBJECT_TYPE_SEMAPHORE,
+            command_buffer = VK_OBJECT_TYPE_COMMAND_BUFFER,
+            fence = VK_OBJECT_TYPE_FENCE,
+            device_memory = VK_OBJECT_TYPE_DEVICE_MEMORY,
+            buffer = VK_OBJECT_TYPE_BUFFER,
+            image = VK_OBJECT_TYPE_IMAGE,
+            event = VK_OBJECT_TYPE_EVENT,
+            query_pool = VK_OBJECT_TYPE_QUERY_POOL,
+            buffer_view = VK_OBJECT_TYPE_BUFFER_VIEW,
+            image_view = VK_OBJECT_TYPE_IMAGE_VIEW,
+            shader_module = VK_OBJECT_TYPE_SHADER_MODULE,
+            pipeline_cache = VK_OBJECT_TYPE_PIPELINE_CACHE,
+            pipeline_layout = VK_OBJECT_TYPE_PIPELINE_LAYOUT,
+            render_pass = VK_OBJECT_TYPE_RENDER_PASS,
+            pipeline = VK_OBJECT_TYPE_PIPELINE,
+            descriptor_set_layout = VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT,
+            sampler = VK_OBJECT_TYPE_SAMPLER,
+            descriptor_pool = VK_OBJECT_TYPE_DESCRIPTOR_POOL,
+            descriptor_set = VK_OBJECT_TYPE_DESCRIPTOR_SET,
+            framebuffer = VK_OBJECT_TYPE_FRAMEBUFFER,
+            command_pool = VK_OBJECT_TYPE_COMMAND_POOL,
+            descriptor_update_template =
+              VK_OBJECT_TYPE_DESCRIPTOR_UPDATE_TEMPLATE,
+            sampler_ycbcr_conversion = VK_OBJECT_TYPE_SAMPLER_YCBCR_CONVERSION,
+            private_data_slot = VK_OBJECT_TYPE_PRIVATE_DATA_SLOT,
+            surface_khr = VK_OBJECT_TYPE_SURFACE_KHR,
+            swapchain_khr = VK_OBJECT_TYPE_SWAPCHAIN_KHR,
+            display_khr = VK_OBJECT_TYPE_DISPLAY_KHR,
+            display_mode_khr = VK_OBJECT_TYPE_DISPLAY_MODE_KHR,
+            debug_report_callback_ext =
+              VK_OBJECT_TYPE_DEBUG_REPORT_CALLBACK_EXT,
+            video_session_khr = VK_OBJECT_TYPE_VIDEO_SESSION_KHR,
+            video_session_parameters_khr =
+              VK_OBJECT_TYPE_VIDEO_SESSION_PARAMETERS_KHR,
+            cu_module_nvx = VK_OBJECT_TYPE_CU_MODULE_NVX,
+            cu_function_nvx = VK_OBJECT_TYPE_CU_FUNCTION_NVX,
+            debug_utils_messenger_ext =
+              VK_OBJECT_TYPE_DEBUG_UTILS_MESSENGER_EXT,
+            // gpa_session_amd = VK_OBJECT_TYPE_GPA_SESSION_AMD,
+            acceleration_structure_khr =
+              VK_OBJECT_TYPE_ACCELERATION_STRUCTURE_KHR,
+            validation_cache_ext = VK_OBJECT_TYPE_VALIDATION_CACHE_EXT,
+            acceleration_structure_nv =
+              VK_OBJECT_TYPE_ACCELERATION_STRUCTURE_NV,
+            performance_configuration_intel =
+              VK_OBJECT_TYPE_PERFORMANCE_CONFIGURATION_INTEL,
+            deferred_operation_khr = VK_OBJECT_TYPE_DEFERRED_OPERATION_KHR,
+            indirect_commands_layout_nv =
+              VK_OBJECT_TYPE_INDIRECT_COMMANDS_LAYOUT_NV,
+#ifdef VK_ENABLE_BETA_EXTENSIONS
+            cuda_module_nv = VK_OBJECT_TYPE_CUDA_MODULE_NV,
+#endif
+#ifdef VK_ENABLE_BETA_EXTENSIONS
+            cuda_function_nv = VK_OBJECT_TYPE_CUDA_FUNCTION_NV,
+#endif
+            buffer_collection_fuchsia =
+              VK_OBJECT_TYPE_BUFFER_COLLECTION_FUCHSIA,
+            micromap_ext = VK_OBJECT_TYPE_MICROMAP_EXT,
+            // tensor_arm = VK_OBJECT_TYPE_TENSOR_ARM,
+            // tensor_view_arm = VK_OBJECT_TYPE_TENSOR_VIEW_ARM,
+            optical_flow_session_nv = VK_OBJECT_TYPE_OPTICAL_FLOW_SESSION_NV,
+            shader_ext = VK_OBJECT_TYPE_SHADER_EXT,
+            pipeline_binary_khr = VK_OBJECT_TYPE_PIPELINE_BINARY_KHR,
+            // data_graph_pipeline_session_arm =
+            //   VK_OBJECT_TYPE_DATA_GRAPH_PIPELINE_SESSION_ARM,
+            // external_compute_queue_nv =
+            //   VK_OBJECT_TYPE_EXTERNAL_COMPUTE_QUEUE_NV,
+            indirect_commands_layout_ext =
+              VK_OBJECT_TYPE_INDIRECT_COMMANDS_LAYOUT_EXT,
+            indirect_execution_set_ext =
+              VK_OBJECT_TYPE_INDIRECT_EXECUTION_SET_EXT,
+            // shader_instrumentation_arm =
+            //   VK_OBJECT_TYPE_SHADER_INSTRUMENTATION_ARM,
+            descriptor_update_template_khr =
+              VK_OBJECT_TYPE_DESCRIPTOR_UPDATE_TEMPLATE_KHR,
+            sampler_ycbcr_conversion_khr =
+              VK_OBJECT_TYPE_SAMPLER_YCBCR_CONVERSION_KHR,
+            private_data_slot_ext = VK_OBJECT_TYPE_PRIVATE_DATA_SLOT_EXT,
+        };
+
         /**
          * @brief message sevierity explicitly to max size of a byte
          */
@@ -465,6 +551,26 @@ export namespace vk {
                                  VkDebugUtilsMessageTypeFlagsEXT,
                                  const VkDebugUtilsMessengerCallbackDataEXT*,
                                  void*) = nullptr;
+        };
+
+        struct debug_label {
+            std::string name;
+            std::array<float, 4> color;
+        };
+
+        struct debug_object_name {
+            object_type object_type;
+            uint64_t object_handle;
+            std::string_view name;
+        };
+
+        struct debug_messenger_callback_data {
+            std::string_view name;
+            int32_t message_id;
+            std::string_view message;
+            std::span<const debug_label> queue_labels = {};
+            std::span<const debug_label> cmd_buf_labels = {};
+            std::span<const debug_object_name> objects = {};
         };
 
         struct application_params {
@@ -651,6 +757,21 @@ export namespace vk {
             uint64_t depth; // depth format
             present_mode present_mode = present_mode::fifo_khr;
             bool clipped = true;
+        };
+
+        struct draw_params {
+            uint32_t vertex_count;
+            uint32_t instance_count;
+            uint32_t first_vertex;
+            uint32_t first_instance;
+        };
+
+        struct draw_indexed_params {
+            uint32_t index_count;
+            uint32_t instance_count;
+            uint32_t first_index;
+            uint32_t vertex_offset;
+            uint32_t first_instance;
         };
 
         /**
@@ -898,6 +1019,10 @@ export namespace vk {
             execution_graph_scratch_bit_amdx =
               VK_BUFFER_USAGE_EXECUTION_GRAPH_SCRATCH_BIT_AMDX,
 #endif
+
+#if defined(VK_EXT_descriptor_heap)
+            descriptor_heap_bit = VK_BUFFER_USAGE_DESCRIPTOR_HEAP_BIT_EXT,
+#endif
             acceleration_structure_build_input_read_only_bit_khr =
               VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR,
             acceleration_structure_storage_bit_khr =
@@ -1136,8 +1261,12 @@ export namespace vk {
               VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, // represents
                                                          // VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
             sampled_only_image =
-              VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE // represents
-                                               // VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE
+              VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, // represents
+                                                // VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE
+            storage_image = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
+            uniform_texel_buffer = VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER,
+            storage_texel_buffer = VK_DESCRIPTOR_TYPE_STORAGE_TEXEL_BUFFER,
+            input_attachment = VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT,
         };
 
         enum class image_usage : uint32_t {
@@ -1293,12 +1422,18 @@ export namespace vk {
          * @brief This struct is used to specify a range of
          * subresources within an image.
          */
-        struct image_subresource {
-            image_aspect_flags aspect_mask;
+        struct image_subresource_range {
+            image_aspect_flags aspect_mask = image_aspect_flags::color_bit;
             uint32_t base_mip_level = 0;
             uint32_t level_count = 1;
             uint32_t base_array_layer = 0;
             uint32_t layer_count = 1;
+        };
+
+        struct image_subresource {
+            image_aspect_flags aspect_mask = image_aspect_flags::color_bit;
+            uint32_t mip_levels = 1;
+            uint32_t array_layers = 1;
         };
 
         /**
@@ -1339,6 +1474,18 @@ export namespace vk {
             max_enum = VK_FILTER_MAX_ENUM
         };
 
+        enum class dependency_flags : uint32_t {
+            none = 0x000,
+            region_bit = VK_DEPENDENCY_BY_REGION_BIT,
+            device_group_bit = VK_DEPENDENCY_DEVICE_GROUP_BIT,
+            view_local_bit = VK_DEPENDENCY_VIEW_LOCAL_BIT,
+            feedback_loop_bit_ext = VK_DEPENDENCY_FEEDBACK_LOOP_BIT_EXT,
+            // queue_family_ownership_transfer_use_all_stages_bit =
+            //   VK_DEPENDENCY_QUEUE_FAMILY_OWNERSHIP_TRANSFER_USE_ALL_STAGES_BIT_KHR,
+            // asymmetric_event_bit_khr =
+            // VK_DEPENDENCY_ASYMMETRIC_EVENT_BIT_KHR,
+        };
+
         // These are the new flags that are part of the Vulkan 1.3+
         // specification and are used for synchronization in the pipeline, etc.
 
@@ -1348,6 +1495,11 @@ export namespace vk {
         // Any enum or parameters specified in v2 meaning these are
         // modern Vulkan-added parameters that are used for control.
         namespace v2 {
+
+            struct physical_device_properties {
+                void* next_ptr = nullptr;
+            };
+
             enum class pipeline_stage_flags : uint64_t {
                 top_of_pipe = VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT_KHR,
                 draw_indirect = VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT_KHR,
@@ -1470,6 +1622,7 @@ export namespace vk {
             };
 
             struct image_memory_barrier {
+                VkImage image = nullptr;
                 v2::pipeline_stage_flags src_stage_mask;
                 v2::access_flags src_access_mask;
                 v2::pipeline_stage_flags dst_stage_mask;
@@ -1478,8 +1631,34 @@ export namespace vk {
                 image_layout new_layout;
                 uint32_t src_queue_family_index = VK_QUEUE_FAMILY_IGNORED;
                 uint32_t dst_queue_family_index = VK_QUEUE_FAMILY_IGNORED;
-                image_subresource subresource_range{};
+                image_subresource_range subresource_range{};
             };
+
+            struct buffer_memory_barrier {
+                VkBuffer buffer;
+                uint64_t offset = 0;
+                uint64_t size = 0;
+                v2::pipeline_stage_flags src_stage;
+                v2::access_flags src_access;
+                v2::pipeline_stage_flags dst_stage;
+                v2::access_flags dst_access;
+                image_layout old_layout;
+                image_layout new_layout;
+                uint32_t src_queue_family_index = VK_QUEUE_FAMILY_IGNORED;
+                uint32_t dst_queue_family_index = VK_QUEUE_FAMILY_IGNORED;
+            };
+        };
+
+        enum class submit_flags : uint32_t {
+            none = 0x000,
+            protected_bit = VK_SUBMIT_PROTECTED_BIT,
+        };
+
+        struct semaphore_submit_info {
+            VkSemaphore semaphore;
+            uint64_t value;
+            v2::pipeline_stage_flags stage_mask;
+            uint32_t device_index;
         };
 
         //! @brief Equivalent to VkPipelineBindPoint
@@ -1496,6 +1675,121 @@ export namespace vk {
               VK_PIPELINE_BIND_POINT_RAY_TRACING_NV, // VK_PIPELINE_BIND_POINT_RAY_TRACING_NV
             max_enum =
               VK_PIPELINE_BIND_POINT_MAX_ENUM // VK_PIPELINE_BIND_POINT_MAX_ENUM
+        };
+
+        struct sampler_info {
+            filter_range filter;
+            sampler_address_mode address_mode_u = sampler_address_mode::repeat;
+            sampler_address_mode address_mode_v = sampler_address_mode::repeat;
+            sampler_address_mode address_mode_w = sampler_address_mode::repeat;
+        };
+
+        namespace ext {
+            struct device_address_range {
+                uint64_t address;
+                uint64_t size;
+            };
+
+            struct host_address_range {
+                void* address;
+                uint64_t size;
+            };
+
+            struct image_descriptor_info {
+                uint32_t flags;
+                VkImage image;
+                image_layout layout;
+                VkImageViewType view_type;
+                VkFormat format;
+                VkComponentMapping components;
+                image_aspect_flags aspect_flags;
+                image_subresource_range subresource_range;
+            };
+
+            struct texel_buffer_descriptor_info {
+                VkFormat format;
+                device_address_range address_range;
+            };
+
+            struct resource_descriptor_data {
+                image_descriptor_info image;
+                texel_buffer_descriptor_info texel_buffer;
+                device_address_range address_range;
+            };
+
+            struct resource_descriptor_info {
+                descriptor_type type;
+                resource_descriptor_data data;
+            };
+
+            struct heap_info {
+                device_address_range heap_range;
+                uint64_t reserve_range_offset;
+                uint64_t reserve_range_size;
+            };
+
+            enum class spirv_resource_flags : uint32_t {
+                all = VK_SPIRV_RESOURCE_TYPE_ALL_EXT,
+                sampler_bit = VK_SPIRV_RESOURCE_TYPE_SAMPLER_BIT_EXT,
+                sampled_image_bit =
+                  VK_SPIRV_RESOURCE_TYPE_SAMPLED_IMAGE_BIT_EXT,
+                read_only_image_bit =
+                  VK_SPIRV_RESOURCE_TYPE_READ_ONLY_IMAGE_BIT_EXT,
+                read_write_image_bit =
+                  VK_SPIRV_RESOURCE_TYPE_READ_WRITE_IMAGE_BIT_EXT,
+                combined_sampled_image_bit =
+                  VK_SPIRV_RESOURCE_TYPE_COMBINED_SAMPLED_IMAGE_BIT_EXT,
+                uniform_buffer = VK_SPIRV_RESOURCE_TYPE_UNIFORM_BUFFER_BIT_EXT,
+                read_only_storage_buffer =
+                  VK_SPIRV_RESOURCE_TYPE_READ_ONLY_STORAGE_BUFFER_BIT_EXT,
+                read_write_storage_buffer =
+                  VK_SPIRV_RESOURCE_TYPE_READ_WRITE_STORAGE_BUFFER_BIT_EXT,
+            };
+
+            enum class descriptor_mapping_source : uint32_t {
+                heap_with_constant_offset =
+                  VK_DESCRIPTOR_MAPPING_SOURCE_HEAP_WITH_CONSTANT_OFFSET_EXT,
+                heap_with_push_index =
+                  VK_DESCRIPTOR_MAPPING_SOURCE_HEAP_WITH_PUSH_INDEX_EXT,
+                heap_with_indirect_index =
+                  VK_DESCRIPTOR_MAPPING_SOURCE_HEAP_WITH_INDIRECT_INDEX_EXT,
+                heap_with_indirect_index_array =
+                  VK_DESCRIPTOR_MAPPING_SOURCE_HEAP_WITH_INDIRECT_INDEX_ARRAY_EXT,
+                heap_with_data = VK_DESCRIPTOR_MAPPING_SOURCE_PUSH_DATA_EXT,
+                resource_heap_data =
+                  VK_DESCRIPTOR_MAPPING_SOURCE_RESOURCE_HEAP_DATA_EXT,
+                push_data = VK_DESCRIPTOR_MAPPING_SOURCE_PUSH_DATA_EXT,
+                push_address = VK_DESCRIPTOR_MAPPING_SOURCE_PUSH_ADDRESS_EXT,
+                indirect_address =
+                  VK_DESCRIPTOR_MAPPING_SOURCE_INDIRECT_ADDRESS_EXT,
+            };
+
+            struct descriptor_mapping_source_constant_offset {
+                uint32_t heap_offset;
+                uint32_t heap_array_stride;
+                std::span<const sampler_info> embedded_samplers;
+                uint32_t sampler_heap_offset;
+                uint32_t sampler_heap_array_stride;
+            };
+
+            struct descriptor_mapping_source_data {
+                descriptor_mapping_source_constant_offset constant_offset;
+            };
+
+            struct shader_descriptor_and_binding_mapping {
+                uint32_t descriptor_set;
+                uint32_t first_binding;
+                uint32_t binding_count;
+                spirv_resource_flags resource_mask;
+                descriptor_mapping_source source;
+                descriptor_mapping_source_data source_data;
+            };
+
+            struct shader_descriptor_and_binding_mapping_info {
+                std::span<const shader_descriptor_and_binding_mapping>
+                  mappings = {};
+            };
+
         };
 
         struct viewport_params {
@@ -1548,6 +1842,13 @@ export namespace vk {
             attachment_store store;
             VkClearValue clear_values;
             VkClearValue depth_values;
+        };
+
+        // Set in VkPipelineRenderingCreateInfoKHR once to the pNext pointer
+        struct rendering_input_attachment_index {
+            std::span<uint32_t> color_attachment_inputs;
+            uint32_t depth_attachment_input;
+            uint32_t stencil_attachment_input;
         };
 
         /**
@@ -1725,7 +2026,8 @@ export namespace vk {
             uint32_t range = 0;
         };
 
-        enum class descriptor_layout_flag {
+        enum class descriptor_layout_flags : uint32_t {
+            none = 0x00000000,
             update_after_bind_pool =
               VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT, // represents
                                                                           // VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT
@@ -1757,12 +2059,6 @@ export namespace vk {
                                                                  // VK_DESCRIPTOR_SET_LAYOUT_CREATE_FLAG_BITS_MAX_ENUM
         };
 
-        enum class descriptor_layout_flags : uint32_t {
-            none = 0x00000000,
-            update_after_bind_pool =
-              VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT,
-        };
-
         enum class descriptor_bind_flags : uint32_t {
             update_after_bind =
               VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT, // represents
@@ -1782,6 +2078,7 @@ export namespace vk {
         struct shader_source {
             std::string filename;
             shader_stage stage = shader_stage::undefined;
+            void* next_ptr = nullptr; // used to extend VkShaderModule
         };
 
         //! @brief Represent the vulkan shader module that will get utilized by
@@ -1789,6 +2086,7 @@ export namespace vk {
         struct shader_handle {
             VkShaderModule module = nullptr;
             shader_stage stage = shader_stage::undefined;
+            void* next_ptr = nullptr;
         };
 
         struct vertex_attribute_entry {
@@ -1868,13 +2166,14 @@ export namespace vk {
             VkFormat format = VK_FORMAT_UNDEFINED;
             memory_property property = memory_property::device_local_bit;
             uint32_t memory_mask = 0;
-            image_aspect_flags aspect = image_aspect_flags::color_bit;
+            image_aspect_flags aspect_mask = image_aspect_flags::color_bit;
             image_usage usage;
             VkImageCreateFlags image_flags = 0;
             VkImageViewType view_type = VK_IMAGE_VIEW_TYPE_2D;
             uint32_t mip_levels = 1;
-            uint32_t layer_count = 1;
             uint32_t array_layers = 1;
+            // used by VkImageView
+            image_subresource_range subresource_range = {};
             filter_range range{
                 .min = VK_FILTER_LINEAR,
                 .max = VK_FILTER_LINEAR,
@@ -1882,13 +2181,6 @@ export namespace vk {
             uint32_t address_mode_u = sampler_address_mode::repeat;
             uint32_t addrses_mode_v = sampler_address_mode::repeat;
             uint32_t addrses_mode_w = sampler_address_mode::repeat;
-        };
-
-        // TODO: Remove redundant struct and replace with vk::image_params
-        struct texture_params {
-            uint32_t memory_mask = 0;
-            uint32_t mip_levels = 1;
-            uint32_t layer_count = 1;
         };
 
         struct buffer_image_copy {

@@ -9,7 +9,7 @@ required_conan_version = ">=2.2.0"
 
 class VulkanCppRecipe(ConanFile):
     name = "vulkan-cpp"
-    version = "6.3"
+    version = "6.4"
     license = "Apache-2.0"
     url = "https://github.com/engine3d-dev/vulkan-cpp"
     homepage = "https://github.com/engine3d-dev/vulkan-cpp"
@@ -19,7 +19,7 @@ class VulkanCppRecipe(ConanFile):
     exports_sources = "vulkan-cpp/*", "tests/*", "CMakeLists.txt", "LICENSE"
 
     def build_requirements(self):
-        self.tool_requires("cmake/[^4.0.0]")
+        self.tool_requires("cmake/[^4.5.0]")
         self.tool_requires("ninja/[^1.3.0]")
         self.test_requires("boost-ext-ut/2.3.1")
         self.tool_requires("engine3d-cmake-utils/6.0")

@@ -102,7 +102,7 @@ main() {
 
     vk::application_params config = {
         .name = "vulkan instance",
-        .version = vk::api_version::vk_1_3, // specify to using vulkan 1.3
+        .version = vk::api_version::vk_1_4, // set specific vulkan version
         .validations =
           validation_layers, // .validation takes in a std::span<const char*>
         .extensions =
@@ -173,8 +173,6 @@ main() {
     VkExtent2D swapchain_extent = surface_properties.capabilities.currentExtent;
 
     // Setting up the images
-    uint32_t layer_count = 1;
-    uint32_t mip_levels = 1;
     for (uint32_t i = 0; i < swapchain_images.size(); i++) {
         vk::image_params swapchain_image_config = {
             .extent = {
@@ -184,10 +182,7 @@ main() {
             .format = surface_properties.format.format,
             .memory_mask = physical_device.memory_properties(
               vk::memory_property::device_local_bit),
-            .aspect = vk::image_aspect_flags::color_bit,
             .usage = vk::image_usage::color_attachment_bit,
-            .mip_levels = 1,
-            .layer_count = 1,
         };
 
         swapchain_images[i] =
@@ -372,17 +367,25 @@ main() {
         .usage = vk::buffer_usage::transfer_dst_bit |
                  vk::buffer_usage::vertex_buffer_bit,
     };
-    vk::vertex_buffer test_vbo(logical_device, vertices, vertex_params);
+    vk::buffer test_vbo(logical_device,
+                        vertices.size() * sizeof(vk::vertex_input),
+                        vertex_params);
+
+    std::span<const vk::vertex_input> vertices_span = vertices;
+    test_vbo.transfer(vertices_span);
 
     // Creating index buffer
     std::array<uint32_t, 6> indices = { 0, 1, 2, 2, 3, 0 };
+    std::span<const uint32_t> span_indices = indices;
     vk::buffer_parameters index_params = {
         .memory_mask = physical_device.memory_properties(
           vk::memory_property::host_visible_bit |
           vk::memory_property::host_cached_bit),
         .usage = vk::buffer_usage::index_buffer_bit,
     };
-    vk::index_buffer test_ibo(logical_device, indices, index_params);
+    vk::buffer test_ibo(
+      logical_device, span_indices.size_bytes(), index_params);
+    test_ibo.transfer(span_indices);
 
     // Creating uniform buffer
     vk::buffer_parameters uniform_params = {
@@ -392,8 +395,8 @@ main() {
             vk::memory_property::host_cached_bit)),
         .usage = vk::buffer_usage::uniform_buffer_bit,
     };
-    vk::uniform_buffer test_ubo = vk::uniform_buffer(
-      logical_device, sizeof(global_uniform), uniform_params);
+    vk::buffer test_ubo =
+      vk::buffer(logical_device, sizeof(global_uniform), uniform_params);
 
     // vk::write_buffer_descriptor
     std::array<vk::write_buffer, 1> uniforms0 = {
@@ -476,9 +479,13 @@ main() {
                                  descriptors);
 
         // Drawing-call to render actual triangle to the screen
-        // vkCmdDraw(current, 3, 1, 0, 0);
-        vkCmdDrawIndexed(
-          current, static_cast<uint32_t>(indices.size()), 1, 0, 0, 0);
+        current.draw_indexed({
+          .index_count = static_cast<uint32_t>(indices.size()),
+          .instance_count = 1,
+          .first_index = 0,
+          .vertex_offset = 0,
+          .first_instance = 0,
+        });
 
         main_renderpass.end(current);
         current.end();
@@ -489,10 +496,6 @@ main() {
         presentation_queue.present_frame(current_frame);
     }
 
-    // TODO: Make the cleanup much saner. For now we are cleaning it up like
-    // Potentially bring back submit_resource_free([this](){ .. free stuff ..
-    // }); (???)
-    // this to ensure they are cleaned up in the proper order
     logical_device.wait();
     main_swapchain.destruct();
 

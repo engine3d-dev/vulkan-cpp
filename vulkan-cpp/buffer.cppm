@@ -31,26 +31,27 @@ export namespace vk {
              *
              * @param p_device is the logical device to construct the buffer
              * handles
-             * @param p_device_size is size in bytes of the buffer to be created
+             * @param p_size_bytes is size in bytes of the buffer to be created
              * @param p_params are additional parameters for the buffer
              * handles
              */
             buffer(const VkDevice& p_device,
-                   uint64_t p_device_size,
+                   uint64_t p_size_bytes,
                    const buffer_parameters& p_params)
-              : m_device(p_device) {
-                construct(p_device_size, p_params);
+              : m_device(p_device)
+              , m_size_bytes(p_size_bytes) {
+                construct(p_size_bytes, p_params);
             }
 
             ~buffer() = default;
 
-            void construct(uint64_t p_device_size,
+            void construct(uint64_t p_size_bytes,
                            const buffer_parameters& p_params) {
                 VkBufferCreateInfo buffer_ci = {
                     .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
                     .pNext = nullptr,
                     .flags = 0,
-                    .size = p_device_size, // size in bytes
+                    .size = p_size_bytes, // size in bytes
                     .usage = static_cast<VkBufferUsageFlags>(p_params.usage),
                     .sharingMode = p_params.share_mode,
                 };
@@ -118,7 +119,7 @@ export namespace vk {
              * Example Usage:
              *
              * ```C++
-             * vk::uniform_buffer test_ubo(...);
+             * vk::buffer test_ubo(...);
              * std::array<global_ubo, 2> ubo = { ... };
              *
              * test_ubo.transfer<global_ubo>(ubo);
@@ -135,33 +136,6 @@ export namespace vk {
                                      &mapped),
                          "vkMapMemory");
                 memcpy(mapped, p_in_data.data(), p_in_data.size_bytes());
-                vkUnmapMemory(m_device, m_device_memory);
-            }
-
-            /**
-             * @brief writing uniforms that are represented into bytes
-             * @param p_data are the bytes to allow GPU to access
-             *
-             * Example Usage:
-             * ```C++
-             * buffers staging_buffer(logical_device, ...);
-             *
-             * std::array<uint8_t, 4> white_color = { 0xFF, 0xFF, 0xFF, 0xFF };
-             * staging_buffer.transfer(white_color);
-             * ```
-             *
-             */
-            void transfer(std::span<const uint8_t> p_data,
-                          uint32_t p_offset = 0) {
-                void* mapped = nullptr;
-                vk_check(vkMapMemory(m_device,
-                                     m_device_memory,
-                                     p_offset,
-                                     p_data.size_bytes(),
-                                     0,
-                                     &mapped),
-                         "vkMapMemory");
-                memcpy(mapped, p_data.data(), p_data.size_bytes());
                 vkUnmapMemory(m_device, m_device_memory);
             }
 
@@ -352,6 +326,8 @@ export namespace vk {
                   image_copies.data());
             }
 
+            [[nodiscard]] uint32_t size_bytes() const { return m_size_bytes; }
+
             void destruct() {
                 if (m_handle != nullptr) {
                     vkDestroyBuffer(m_device, m_handle, nullptr);
@@ -370,6 +346,7 @@ export namespace vk {
             VkDevice m_device = nullptr;
             VkBuffer m_handle;
             VkDeviceMemory m_device_memory;
+            uint32_t m_size_bytes;
         };
     };
 };

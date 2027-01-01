@@ -1,5 +1,9 @@
-cmake_minimum_required(VERSION 4.0)
+cmake_minimum_required(VERSION 4.5)
 project(demos CXX)
+
+function(helper_files)
+
+endfunction()
 
 build_demos_exe(
     DEMO_SOURCES
@@ -20,6 +24,10 @@ build_demos_exe(
     15-dynamic-rendering/15-dynamic-rendering.cpp
     16-descriptor-indexing/16-descriptor-indexing.cpp
     17-buffer-device-address/17-buffer-device-address.cpp
+    advance/debug/debug.cpp
+    advance/push_descriptors/push_descriptors.cpp
+    advance/dynamic_rendering_local_read/dynamic_rendering_local_read.cpp
+    advance/descriptor_heaps/descriptor_heaps.cpp
 
     PACKAGES
     vulkan-cpp
@@ -38,6 +46,28 @@ build_demos_exe(
     tinyobjloader
 )
 
+target_sources(10-textures PUBLIC
+    FILE_SET CXX_MODULES
+    TYPE CXX_MODULES
+    FILES
+    impl/stb_image.cppm
+)
+
+target_sources(11-depth-buffer PUBLIC
+    FILE_SET CXX_MODULES
+    TYPE CXX_MODULES
+    FILES
+    impl/obj_loader.cppm
+    impl/stb_image.cppm
+)
+
+target_sources(12-loading-models PUBLIC
+    FILE_SET CXX_MODULES
+    TYPE CXX_MODULES
+    FILES
+    impl/obj_loader.cppm
+    impl/stb_image.cppm
+)
 
 target_sources(13-skybox PUBLIC
     FILE_SET CXX_MODULES
@@ -45,4 +75,54 @@ target_sources(13-skybox PUBLIC
     FILES
     13-skybox/hdri_environment.cppm
     13-skybox/skybox.cppm
+    impl/obj_loader.cppm
+    impl/stb_image.cppm
+)
+
+target_sources(14-imgui PUBLIC
+    FILE_SET CXX_MODULES
+    TYPE CXX_MODULES
+    FILES
+    impl/obj_loader.cppm
+    impl/stb_image.cppm
+)
+
+target_sources(16-descriptor-indexing PUBLIC
+    FILE_SET CXX_MODULES
+    TYPE CXX_MODULES
+    FILES
+    impl/obj_loader.cppm
+    impl/stb_image.cppm
+)
+
+target_sources(17-buffer-device-address PUBLIC
+    FILE_SET CXX_MODULES
+    TYPE CXX_MODULES
+    FILES
+    impl/obj_loader.cppm
+    impl/stb_image.cppm
+)
+
+target_sources(dynamic_rendering_local_read PUBLIC
+    FILE_SET CXX_MODULES
+    TYPE CXX_MODULES
+    FILES
+    impl/obj_loader.cppm
+    impl/stb_image.cppm
+)
+
+target_sources(push_descriptors PUBLIC
+    FILE_SET CXX_MODULES
+    TYPE CXX_MODULES
+    FILES
+    impl/obj_loader.cppm
+    impl/stb_image.cppm
+)
+
+target_sources(descriptor_heaps PUBLIC
+    FILE_SET CXX_MODULES
+    TYPE CXX_MODULES
+    FILES
+    impl/obj_loader.cppm
+    impl/stb_image.cppm
 )
