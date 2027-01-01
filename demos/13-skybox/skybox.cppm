@@ -632,10 +632,10 @@ public:
 
     void draw(vk::command_buffer& p_command) {
         p_command.draw({
-            .vertex_count = static_cast<uint32_t>(m_skybox_vbo_size),
-            .instance_count = 1,
-            .first_vertex = 0,
-            .first_instance = 0,
+          .vertex_count = static_cast<uint32_t>(m_skybox_vbo_size),
+          .instance_count = 1,
+          .first_vertex = 0,
+          .first_instance = 0,
         });
     }
 
