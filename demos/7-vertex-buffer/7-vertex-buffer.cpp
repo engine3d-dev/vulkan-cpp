@@ -307,7 +307,9 @@ main() {
         .usage = vk::buffer_usage::transfer_dst_bit |
                  vk::buffer_usage::vertex_buffer_bit,
     };
-    vk::vertex_buffer test_vbo(logical_device, vertices, vertex_params);
+    vk::buffer test_vbo(logical_device,
+                        vertices.size() * sizeof(vk::vertex_input),
+                        vertex_params);
 
     while (!glfwWindowShouldClose(window)) {
         glfwPollEvents();
@@ -332,7 +334,12 @@ main() {
         main_graphics_pipeline.bind(current);
 
         // Drawing-call to render actual triangle to the screen
-        vkCmdDraw(current, 3, 1, 0, 0);
+        current.draw({
+          .vertex_count = 3,
+          .instance_count = 1,
+          .first_vertex = 0,
+          .first_instance = 0,
+        });
 
         main_renderpass.end(current);
         current.end();
@@ -343,10 +350,6 @@ main() {
         presentation_queue.present_frame(current_frame);
     }
 
-    // TODO: Make the cleanup much saner. For now we are cleaning it up like
-    // Potentially bring back submit_resource_free([this](){ .. free stuff ..
-    // }); (???)
-    // this to ensure they are cleaned up in the proper order
     logical_device.wait();
     main_swapchain.destruct();
 

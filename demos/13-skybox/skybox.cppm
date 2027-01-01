@@ -137,12 +137,12 @@ public:
         // NOTE: explicitly set VK_IMAGE_ASPECT_COLOR_BIT to ensure the wrong
         // aspect flags are not being set when using
         // vk::sample_image::memory_barrier
-        m_skybox_image.pipeline_barriers(upload_cmd,
-                                         image_format,
-                                         VK_IMAGE_LAYOUT_UNDEFINED,
-                                         VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                                         VK_IMAGE_ASPECT_COLOR_BIT,
-                                         6);
+        upload_cmd.pipeline_barriers(m_skybox_image,
+                                     image_format,
+                                     VK_IMAGE_LAYOUT_UNDEFINED,
+                                     VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                     VK_IMAGE_ASPECT_COLOR_BIT,
+                                     6);
 
         std::array<vk::buffer_image_copy, 6> regions;
 
@@ -158,13 +158,12 @@ public:
 
         staging.copy_to_image(upload_cmd, m_skybox_image, regions);
 
-        m_skybox_image.pipeline_barriers(
-          upload_cmd,
-          image_format,
-          VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-          VK_IMAGE_ASPECT_COLOR_BIT,
-          6);
+        upload_cmd.pipeline_barriers(m_skybox_image,
+                                     image_format,
+                                     VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                     VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                     VK_IMAGE_ASPECT_COLOR_BIT,
+                                     6);
         upload_cmd.end();
 
         vk::device_queue graphics_queue(m_device, { 0, 0 });
@@ -240,7 +239,7 @@ public:
             .usage = vk::buffer_usage::uniform_buffer_bit,
         };
         m_skybox_ubo =
-          vk::uniform_buffer(m_device, sizeof(skybox_uniform), uniform_params);
+          vk::buffer(m_device, sizeof(skybox_uniform), uniform_params);
 
         skybox_uniform identity = { .proj_view = glm::mat4(1.0f) };
         identity.proj_view[1][1] *= -1;
@@ -342,8 +341,8 @@ public:
             .rasterization =
               vk::rasterization_state{
                 .polygon_mode = vk::polygon_mode::fill,
-                .cull_mode = vk::cull_mode::front_bit,
-                // .cull_mode = vk::cull_mode::none,
+                // .cull_mode = vk::cull_mode::front_bit,
+                .cull_mode = vk::cull_mode::none,
                 // .front_face = vk::front_face::counter_clockwise,
                 .front_face = vk::front_face::clockwise,
                 .line_width = 1.f,
@@ -607,7 +606,9 @@ public:
                      vk::buffer_usage::vertex_buffer_bit,
         };
 
-        m_skybox_vbo = vk::vertex_buffer(m_device, vertices, vertex_params);
+        m_skybox_vbo = vk::buffer(
+          m_device, vertices.size() * sizeof(vk::vertex_input), vertex_params);
+        m_skybox_vbo.transfer(std::span<const vk::vertex_input>{ vertices });
     }
 
     void update_uniform(const skybox_uniform& p_uniform) {
@@ -629,8 +630,13 @@ public:
                                       std::span<const uint64_t>(&offset, 1));
     }
 
-    void draw(const vk::command_buffer& p_command) {
-        vkCmdDraw(p_command, m_skybox_vbo_size, 1, 0, 0);
+    void draw(vk::command_buffer& p_command) {
+        p_command.draw({
+          .vertex_count = static_cast<uint32_t>(m_skybox_vbo_size),
+          .instance_count = 1,
+          .first_vertex = 0,
+          .first_instance = 0,
+        });
     }
 
     void destruct() {
@@ -644,13 +650,13 @@ public:
     }
 
 private:
-    vk::uniform_buffer m_skybox_ubo;
+    vk::buffer m_skybox_ubo;
     VkDevice m_device = nullptr;
     std::optional<vk::physical_device> m_physical;
     vk::sample_image m_skybox_image;
     vk::shader_resource m_skybox_shaders;
     vk::pipeline m_skybox_pipeline;
-    vk::vertex_buffer m_skybox_vbo;
+    vk::buffer m_skybox_vbo;
     vk::descriptor_resource m_skybox_descriptors;
     VkRenderPass m_renderpass;
     uint32_t m_skybox_vbo_size = 0;

@@ -23,12 +23,6 @@
 #include <glm/gtx/hash.hpp>
 #include <expected>
 
-#include <tiny_obj_loader.h>
-#ifndef STB_IMAGE_IMPLEMENTATION
-#define STB_IMAGE_IMPLEMENTATION
-#include <stb_image.h>
-#endif
-
 import vk;
 // import hdri_environment;
 import skybox;

@@ -166,7 +166,8 @@ export namespace vk {
              */
             void end() {
                 m_begin_end_count++;
-                vkEndCommandBuffer(m_command_buffer);
+                vk_check(vkEndCommandBuffer(m_command_buffer),
+                         "vkEndCommandBuffer");
             }
 
             void set_rendering_input_attachment_indices(
@@ -264,47 +265,56 @@ export namespace vk {
                     };
                 }
 
-                // Loading and setting depth attachments (if any are set)
-                rendering_attachment depth_attach =
-                  p_parameters.depth_attachment;
-                VkRenderingAttachmentInfo depth_attachment = {
-                    .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-                    .pNext = nullptr,
-                    .imageView = depth_attach.image_view,
-                    .imageLayout =
-                      static_cast<VkImageLayout>(depth_attach.layout),
-                    .resolveMode = static_cast<VkResolveModeFlagBits>(
-                      depth_attach.resolve_mode),
-                    .resolveImageView = depth_attach.resolve_image_view,
-                    .resolveImageLayout = static_cast<VkImageLayout>(
-                      depth_attach.resolve_image_layout),
-                    .loadOp =
-                      static_cast<VkAttachmentLoadOp>(depth_attach.load),
-                    .storeOp =
-                      static_cast<VkAttachmentStoreOp>(depth_attach.store),
-                    .clearValue = depth_attach.depth_values,
-                };
+                // Set the depth attachment if the image for it has been set
+                VkRenderingAttachmentInfo depth_attachment = {};
+                VkRenderingAttachmentInfo stencil_attachment = {};
 
-                // Loading and setting stencil attachments (if any are set)
-                rendering_attachment stencil_attach =
-                  p_parameters.stencil_attachment;
-                VkRenderingAttachmentInfo stencil_attachment = {
-                    .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-                    .pNext = nullptr,
-                    .imageView = stencil_attach.image_view,
-                    .imageLayout =
-                      static_cast<VkImageLayout>(stencil_attach.layout),
-                    .resolveMode = static_cast<VkResolveModeFlagBits>(
-                      stencil_attach.resolve_mode),
-                    .resolveImageView = stencil_attach.resolve_image_view,
-                    .resolveImageLayout = static_cast<VkImageLayout>(
-                      stencil_attach.resolve_image_layout),
-                    .loadOp =
-                      static_cast<VkAttachmentLoadOp>(stencil_attach.load),
-                    .storeOp =
-                      static_cast<VkAttachmentStoreOp>(stencil_attach.store),
-                    .clearValue = stencil_attach.depth_values,
-                };
+                if (p_parameters.depth_attachment.image_view != nullptr) {
+                    rendering_attachment depth_attach =
+                      p_parameters.depth_attachment;
+
+                    depth_attachment = {
+                        .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+                        .pNext = nullptr,
+                        .imageView = depth_attach.image_view,
+                        .imageLayout =
+                          static_cast<VkImageLayout>(depth_attach.layout),
+                        .resolveMode = static_cast<VkResolveModeFlagBits>(
+                          depth_attach.resolve_mode),
+                        .resolveImageView = depth_attach.resolve_image_view,
+                        .resolveImageLayout = static_cast<VkImageLayout>(
+                          depth_attach.resolve_image_layout),
+                        .loadOp =
+                          static_cast<VkAttachmentLoadOp>(depth_attach.load),
+                        .storeOp =
+                          static_cast<VkAttachmentStoreOp>(depth_attach.store),
+                        .clearValue = depth_attach.depth_values,
+                    };
+                }
+
+                // Set the stencil attachment if any has been set
+                if (p_parameters.stencil_attachment.image_view != nullptr) {
+                    rendering_attachment stencil_attach =
+                      p_parameters.stencil_attachment;
+
+                    stencil_attachment = {
+                        .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+                        .pNext = nullptr,
+                        .imageView = stencil_attach.image_view,
+                        .imageLayout =
+                          static_cast<VkImageLayout>(stencil_attach.layout),
+                        .resolveMode = static_cast<VkResolveModeFlagBits>(
+                          stencil_attach.resolve_mode),
+                        .resolveImageView = stencil_attach.resolve_image_view,
+                        .resolveImageLayout = static_cast<VkImageLayout>(
+                          stencil_attach.resolve_image_layout),
+                        .loadOp =
+                          static_cast<VkAttachmentLoadOp>(stencil_attach.load),
+                        .storeOp = static_cast<VkAttachmentStoreOp>(
+                          stencil_attach.store),
+                        .clearValue = stencil_attach.depth_values,
+                    };
+                }
 
                 VkRenderingInfo rendering_begin_info = {
                     .sType = VK_STRUCTURE_TYPE_RENDERING_INFO_KHR,
@@ -316,11 +326,12 @@ export namespace vk {
                     .viewMask = p_parameters.view_mask,
                     .colorAttachmentCount =
                       static_cast<uint32_t>(color_attachments.size()),
-                    .pColorAttachments = color_attachments.data(),
+                    .pColorAttachments = color_attachments.empty()
+                                           ? nullptr
+                                           : color_attachments.data(),
                     .pDepthAttachment = &depth_attachment,
                     .pStencilAttachment = &stencil_attachment,
                 };
-
                 vkCmdBeginRendering(m_command_buffer, &rendering_begin_info);
             }
 
@@ -664,6 +675,170 @@ export namespace vk {
             }
 
             /**
+             *
+             * @brief Records a non-indexed direct draw into into the command
+             * buffer.
+             *
+             * Executes a non-indexed draw-call directly from a CPU-specified
+             * geometry count.
+             *
+             * Owns issuing standalone vertex-driven draw when vertices are
+             * already generated without an index table.
+             *
+             * @param p_params are the draw configuration that defines the
+             * vertex colume, instance count, and starting offset for this draw
+             * operation.
+             *
+             * ```C++
+             *
+             * primary_command.begin(...);
+             *
+             * primary_command.draw({
+             *      .vertex_count = 3,
+             *      .instance_count = 1,
+             *      .first_vertex = 0,
+             *      .first_instance = 0,
+             * });
+             *
+             * primary_command.end();
+             *
+             * ```
+             *
+             */
+            void draw(const draw_params& p_params) {
+                vkCmdDraw(m_command_buffer,
+                          p_params.vertex_count,
+                          p_params.instance_count,
+                          p_params.first_vertex,
+                          p_params.first_instance);
+            }
+
+            /**
+             *
+             * @brief Executes an indexed draw call using a CU-specified slice
+             * and given instance bounds.
+             *
+             * Owns the rendering shared-vertex mesh where topology is
+             * configured by a bound index buffer and shifts the base vertex
+             * offset.
+             *
+             * @param p_params are the draw indexed configuration that defines
+             * index count, instance count, start of the index, vertex bias, and
+             * the instance base.
+             *
+             * Example Usage:
+             *
+             * ```C++
+             *
+             * primary_command.begin(...);
+             *
+             * primary_command.draw_indexed({
+             *      .index_count = 36,
+             *      .instance_count = 1,
+             *      .first_index = 0,
+             *      .vertex_offset = 0,
+             *      .first_instance = 0,
+             * });
+             *
+             * primary_command.end();
+             *
+             * ```
+             *
+             */
+            void draw_indexed(const draw_indexed_params& p_params) {
+                vkCmdDrawIndexed(m_command_buffer,
+                                 p_params.index_count,
+                                 p_params.instance_count,
+                                 p_params.first_index,
+                                 p_params.vertex_offset,
+                                 p_params.first_instance);
+            }
+
+            /**
+             *
+             * @brief Dispatches a non-indexed draw call which the arguments are
+             * configured while on the GPU.
+             *
+             * Shifts draw parameter ownership from the Cu so compute or upload
+             * stages can assemble batches via `VkBuffer` while the CPU only
+             * fixes the batch count.
+             *
+             * @param p_buffer is the handle of the buffer holding GPU processed
+             * indirect draw records.
+             * @param p_offset is the byte offset where the active draw call
+             * begins in the `Vkbuffer`.
+             * @param p_draw_count is the number of draws that is consumed by
+             * this specific offset of the draw within that batch.
+             * @param p_stride is the byte spacing between the consecutive draw
+             * calls.
+             *
+             * [GPU Buffer: p_buffer]                 [Draw Execution]
+             * +------------------------------+       +----------------------+
+             * | [Indirect Record #0]         | ===>  | Consume p_draw_count |
+             * | [Indirect Record #1]         |       | non-indexed draws    |
+             * +------------------------------+       +----------------------+
+             *
+             * Example Usage:
+             *
+             * ```C++
+             *
+             * primary_command.begin(...);
+             *
+             * primary_command.draw_indirect(indirect_buffer, 0, draw_count,
+             * sizeof(VkDrawIndirectCommand));
+             *
+             * primary_command.end();
+             *
+             * ```
+             *
+             */
+            void draw_indirect(const VkBuffer& p_buffer,
+                               uint64_t p_offset,
+                               uint32_t p_draw_count,
+                               uint32_t p_stride) {
+                vkCmdDrawIndirect(
+                  m_command_buffer, p_buffer, p_offset, p_draw_count, p_stride);
+            }
+
+            void draw_indexed_indirect(const VkBuffer& p_buffer,
+                                       uint64_t p_offset,
+                                       uint32_t p_draw_count,
+                                       uint32_t p_stride) {
+                vkCmdDrawIndexedIndirect(
+                  m_command_buffer, p_buffer, p_offset, p_draw_count, p_stride);
+            }
+
+            void draw_indirect_count(const VkBuffer& p_buffer,
+                                     uint64_t p_offset,
+                                     const VkBuffer& p_count_buffer,
+                                     uint64_t p_count_buffer_offset,
+                                     uint32_t p_max_draw,
+                                     uint32_t p_stride) {
+                vkCmdDrawIndirectCount(m_command_buffer,
+                                       p_buffer,
+                                       p_offset,
+                                       p_count_buffer,
+                                       p_count_buffer_offset,
+                                       p_max_draw,
+                                       p_stride);
+            }
+
+            void draw_indexed_indirect_count(const VkBuffer& p_buffer,
+                                             uint64_t p_offset,
+                                             const VkBuffer& p_count_buffer,
+                                             uint64_t p_count_buffer_offset,
+                                             uint32_t p_max_draw,
+                                             uint32_t p_stride) {
+                vkCmdDrawIndexedIndirectCount(m_command_buffer,
+                                              p_buffer,
+                                              p_offset,
+                                              p_count_buffer,
+                                              p_count_buffer_offset,
+                                              p_max_draw,
+                                              p_stride);
+            }
+
+            /**
              * @brief Performs high-speed raw memory transfers between two
              * buffer handles.
              *
@@ -897,6 +1072,300 @@ export namespace vk {
             }
 
             /**
+             * @brief performs vkCmdPipelineBarrier to handle transitioning
+             * image layouts
+             *
+             * @param p_command is the current command buffer to record the
+             * image layout transition
+             * @param p_format is the image format to make sure if there is a
+             * depth format available then request the aspect mask to include
+             * the stencil bit
+             * @param p_old is the source image layout transition from
+             * @param p_new is the destination image layout transition to.
+             *
+             *
+             * ```C++
+             *
+             * sample_image texture_image(logical_device, ...);
+             *
+             *
+             * texture_image.pipeline_barriers(temp_command, some_vk_format,
+             * VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+             *
+             * // do some operation during this transition image layout
+             * // such as copying from an buffer data to an image
+             * // staging_buffer.copy_to_image(...);
+             *
+             * texture_image.pipeline_barriers(temp_command, some_vk_format,
+             * VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+             * VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+             *
+             * ```
+             *
+             */
+            void pipeline_barriers(
+              const VkImage& p_image,
+              VkFormat p_format,
+              VkImageLayout p_old,
+              VkImageLayout p_new,
+              uint32_t p_aspect_mask = VK_IMAGE_ASPECT_COLOR_BIT,
+              uint32_t p_layer_count = 1) {
+
+                VkImageMemoryBarrier image_memory_barrier = {
+                    .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+                    .pNext = nullptr,
+                    .srcAccessMask = 0,
+                    .dstAccessMask = 0,
+                    .oldLayout = p_old,
+                    .newLayout = p_new,
+                    .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                    .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                    .image = p_image,
+                    .subresourceRange = {
+                        .aspectMask = static_cast<VkImageAspectFlags>(p_aspect_mask),
+                        .baseMipLevel = 0,
+                        .levelCount = 1,
+                        .baseArrayLayer = 0,
+                        .layerCount = p_layer_count,
+                    },
+                };
+
+                VkPipelineStageFlags source_stage = VK_PIPELINE_STAGE_NONE;
+                VkPipelineStageFlags dst_stages = VK_PIPELINE_STAGE_NONE;
+
+                if (p_new == VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL ||
+                    has_stencil_attachment(p_format)) {
+
+                    image_memory_barrier.subresourceRange.aspectMask =
+                      VK_IMAGE_ASPECT_DEPTH_BIT;
+
+                    // Assuming has_stencil_attachment(p_format) is defined
+                    // elsewhere works as the same as the if-statement, leaving
+                    // it here for testing purposes
+                    // image_memory_barrier.subresourceRange.aspectMask |=
+                    // has_stencil_attachment(p_format) ?
+                    // VK_IMAGE_ASPECT_STENCIL_BIT : VK_IMAGE_ASPECT_DEPTH_BIT;
+                    if (has_stencil_attachment(p_format)) {
+                        image_memory_barrier.subresourceRange.aspectMask |=
+                          VK_IMAGE_ASPECT_STENCIL_BIT;
+                    }
+                }
+                else {
+                    image_memory_barrier.subresourceRange.aspectMask =
+                      VK_IMAGE_ASPECT_COLOR_BIT;
+                }
+
+                // 3. Main Transition Logic using Combined Switch
+                const uint64_t current_layout =
+                  encode_imag_layout(p_old, p_new);
+
+                switch (current_layout) {
+
+                    // UNDEFINED -> SHADER_READ_ONLY_OPTIMAL
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_UNDEFINED,
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL): {
+                        image_memory_barrier.srcAccessMask = 0;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_SHADER_READ_BIT;
+                        source_stage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                        break;
+                    }
+
+                    // UNDEFINED -> GENERAL
+                    case encode_imag_layout(VK_IMAGE_LAYOUT_UNDEFINED,
+                                            VK_IMAGE_LAYOUT_GENERAL): {
+                        image_memory_barrier.srcAccessMask = 0;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_SHADER_READ_BIT;
+                        source_stage = VK_PIPELINE_STAGE_TRANSFER_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                        break;
+                    }
+
+                    // UNDEFINED -> TRANSFER_DST_OPTIMAL
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_UNDEFINED,
+                      VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL): {
+                        image_memory_barrier.srcAccessMask = 0;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_TRANSFER_WRITE_BIT;
+                        source_stage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_TRANSFER_BIT;
+                        break;
+                    }
+
+                    // SHADER_READ_ONLY_OPTIMAL -> TRANSFER_DST_OPTIMAL (Convert
+                    // back from read-only to transferr)
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                      VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL): {
+                        image_memory_barrier.srcAccessMask =
+                          VK_ACCESS_SHADER_READ_BIT;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_TRANSFER_WRITE_BIT;
+                        source_stage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_TRANSFER_BIT;
+                        break;
+                    }
+
+                    // TRANSFER_DST_OPTIMAL -> SHADER_READ_ONLY_OPTIMAL (Convert
+                    // from updateable texture to shader read-only)
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL): {
+                        image_memory_barrier.srcAccessMask =
+                          VK_ACCESS_TRANSFER_WRITE_BIT;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_SHADER_READ_BIT;
+                        source_stage = VK_PIPELINE_STAGE_TRANSFER_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                        break;
+                    }
+
+                    // UNDEFINED -> DEPTH_STENCIL_ATTACHMENT_OPTIMAL (Convert
+                    // depth texture from undefined state)
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_UNDEFINED,
+                      VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL): {
+                        image_memory_barrier.srcAccessMask = 0;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT |
+                          VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+                        source_stage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
+                        break;
+                    }
+
+                    // SHADER_READ_ONLY_OPTIMAL -> SHADER_READ_ONLY_OPTIMAL
+                    // (Wait for render pass to complete - Note: This case is
+                    // unusual but kept as per your original logic)
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL): {
+                        // Note: Your original code had conflicting
+                        // re-assignments for source_stage/dst_stages here. The
+                        // last pair of assignments is used.
+                        image_memory_barrier.srcAccessMask = 0;
+                        image_memory_barrier.dstAccessMask = 0;
+                        source_stage =
+                          VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                        break;
+                    }
+
+                    // SHADER_READ_ONLY_OPTIMAL -> COLOR_ATTACHMENT_OPTIMAL
+                    // (Convert back from read-only to color attachment)
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                      VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL): {
+                        image_memory_barrier.srcAccessMask =
+                          VK_ACCESS_SHADER_READ_BIT;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+                        source_stage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                        dst_stages =
+                          VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+                        break;
+                    }
+
+                    // COLOR_ATTACHMENT_OPTIMAL -> SHADER_READ_ONLY_OPTIMAL
+                    // (Convert from updateable color to shader read-only)
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL): {
+                        image_memory_barrier.srcAccessMask =
+                          VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_SHADER_READ_BIT;
+                        source_stage =
+                          VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                        break;
+                    }
+
+                    // SHADER_READ_ONLY_OPTIMAL ->
+                    // DEPTH_STENCIL_ATTACHMENT_OPTIMAL (Convert back from
+                    // read-only to depth attachment)
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                      VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL): {
+                        image_memory_barrier.srcAccessMask =
+                          VK_ACCESS_SHADER_READ_BIT;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+                        source_stage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+                        break;
+                    }
+
+                    // DEPTH_STENCIL_ATTACHMENT_OPTIMAL ->
+                    // SHADER_READ_ONLY_OPTIMAL (Convert from updateable depth
+                    // texture to shader read-only)
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL): {
+                        image_memory_barrier.srcAccessMask =
+                          VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_SHADER_READ_BIT;
+                        source_stage =
+                          VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                        break;
+                    }
+
+                    // LAYOUT_UNDEFINED -> COLOR_ATTACHMENT_OPTIMAL
+                    // Transition to a color attachment
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_UNDEFINED,
+                      VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL): {
+                        image_memory_barrier.srcAccessMask = 0;
+                        image_memory_barrier.dstAccessMask =
+                          VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+
+                        source_stage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+                        dst_stages =
+                          VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+                        break;
+                    }
+
+                    // COLOR_ATTACHMENT_OPTIMAL -> PRESENT_SRC_KHR
+                    // Transition from being a color attachment to being a
+                    // presentable operation
+                    case encode_imag_layout(
+                      VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                      VK_IMAGE_LAYOUT_PRESENT_SRC_KHR): {
+                        image_memory_barrier.srcAccessMask =
+                          VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+                        image_memory_barrier.dstAccessMask = 0;
+
+                        source_stage =
+                          VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+                        dst_stages = VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT;
+                        break;
+                    }
+
+                    default: {
+                        // Unhandled Transition
+                        break;
+                    }
+                }
+
+                vkCmdPipelineBarrier(m_command_buffer,
+                                     source_stage,
+                                     dst_stages,
+                                     0, // dependencyFlags
+                                     0,
+                                     nullptr,
+                                     0,
+                                     nullptr,
+                                     1,
+                                     &image_memory_barrier);
+            }
+
+            /**
              * @brief Records one or more image memory barriers targeting an
              * image.
              *
@@ -1029,7 +1498,7 @@ export namespace vk {
                         .dstStageMask =
                           static_cast<VkPipelineStageFlags2>(barrier.dst_stage),
                         .dstAccessMask =
-                          static_cast<VkAccessFlags>(barrier.dst_access),
+                          static_cast<VkAccessFlags2>(barrier.dst_access),
                         .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
                         .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
                         .buffer = barrier.buffer,

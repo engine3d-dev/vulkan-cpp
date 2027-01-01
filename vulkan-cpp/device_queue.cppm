@@ -66,13 +66,46 @@ export namespace vk {
              *
              */
             void submit2(std::span<const VkCommandBuffer> p_commands,
-                         std::span<const VkSemaphoreSubmitInfo> p_waits = {},
-                         std::span<const VkSemaphoreSubmitInfo> p_signals = {},
-                         pipeline_stage_flags p_flags =
-                           pipeline_stage_flags::color_attachment_output) {
+                         std::span<const semaphore_submit_info> p_waits = {},
+                         std::span<const semaphore_submit_info> p_signals = {},
+                         submit_flags p_flags = submit_flags::none) {
 
                 std::vector<VkCommandBufferSubmitInfo> command_infos;
                 command_infos.reserve(p_commands.size());
+
+                std::vector<VkSemaphoreSubmitInfo> wait_semaphores;
+                wait_semaphores.reserve(p_waits.size());
+
+                for (size_t i = 0; i < p_waits.size(); i++) {
+                    const auto wait_info = p_waits[i];
+                    VkSemaphoreSubmitInfo wait = {
+                        .sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+                        .pNext = nullptr,
+                        .semaphore = wait_info.semaphore,
+                        .value = wait_info.value,
+                        .stageMask = static_cast<VkPipelineStageFlags2>(
+                          wait_info.stage_mask),
+                        .deviceIndex = wait_info.device_index,
+                    };
+                    wait_semaphores.emplace_back(wait);
+                }
+
+                std::vector<VkSemaphoreSubmitInfo> signal_semaphores;
+                signal_semaphores.reserve(p_signals.size());
+
+                for (size_t i = 0; i < p_signals.size(); i++) {
+                    const auto signal_info = p_signals[i];
+                    VkSemaphoreSubmitInfo signal = {
+                        .sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+                        .pNext = nullptr,
+                        .semaphore = signal_info.semaphore,
+                        .value = signal_info.value,
+                        .stageMask = static_cast<VkPipelineStageFlags2>(
+                          signal_info.stage_mask),
+                        .deviceIndex = signal_info.device_index,
+                    };
+                    signal_semaphores.emplace_back(signal);
+                }
 
                 for (uint32_t i = 0; i < command_infos.size(); i++) {
                     command_infos[i] = {
@@ -85,12 +118,16 @@ export namespace vk {
                     .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2,
                     .pNext = nullptr,
                     .waitSemaphoreInfoCount =
-                      static_cast<uint32_t>(p_waits.size()),
-                    .pWaitSemaphoreInfos = p_waits.data(),
+                      static_cast<uint32_t>(wait_semaphores.size()),
+                    .pWaitSemaphoreInfos = wait_semaphores.data(),
                     .signalSemaphoreInfoCount =
-                      static_cast<uint32_t>(p_signals.size()),
-                    .pSignalSemaphoreInfos = p_signals.data(),
+                      static_cast<uint32_t>(signal_semaphores.size()),
+                    .pSignalSemaphoreInfos = signal_semaphores.data(),
                 };
+
+                if (p_flags != submit_flags::none) {
+                    submit_info.flags = static_cast<VkSubmitFlags>(p_flags);
+                }
 
                 vk_check(
                   vkQueueSubmit2(m_queue_handler, 1, &submit_info, nullptr),

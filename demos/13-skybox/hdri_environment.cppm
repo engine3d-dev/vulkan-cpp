@@ -123,10 +123,10 @@ public:
         upload_cmd.begin(vk::command_usage::one_time_submit);
 
         // Begin Memory Barrier: Undefined to TRANSFER_DST
-        m_skybox_image.pipeline_barriers(upload_cmd,
-                                         texture_format,
-                                         VK_IMAGE_LAYOUT_UNDEFINED,
-                                         VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+        upload_cmd.pipeline_barriers(m_skybox_image,
+                                     texture_format,
+                                     VK_IMAGE_LAYOUT_UNDEFINED,
+                                     VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
 
         std::array<vk::buffer_image_copy, 1> region_copies = {
             vk::buffer_image_copy{
@@ -137,11 +137,10 @@ public:
         staging_buffer.copy_to_image(upload_cmd, m_skybox_image, region_copies);
 
         // Begin Memory Barrier: TRANSFER_DST to SHADER_READ_ONLY
-        m_skybox_image.pipeline_barriers(
-          upload_cmd,
-          texture_format,
-          VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        upload_cmd.pipeline_barriers(m_skybox_image,
+                                     texture_format,
+                                     VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                     VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 
         upload_cmd.end();
 
@@ -331,7 +330,10 @@ public:
                      vk::buffer_usage::vertex_buffer_bit,
         };
         m_skybox_vbo_size = vertices.size();
-        m_skybox_vbo = vk::vertex_buffer(m_device, vertices, vertex_params);
+        m_skybox_vbo = vk::buffer(
+          m_device, vertices.size() * sizeof(vk::vertex_input), vertex_params);
+        std::span<const vk::vertex_input> vertices_span = vertices;
+        m_skybox_vbo.transfer(vertices_span);
     }
 
     void create_skybox_pipeline(const VkRenderPass& p_renderpass) {
@@ -400,8 +402,8 @@ public:
             .usage = vk::buffer_usage::uniform_buffer_bit,
         };
         m_skybox_ubo =
-          vk::uniform_buffer(m_device, sizeof(skybox_uniform), uniform_params);
-        // vk::uniform_buffer(m_device, sizeof(skybox_uniform), ubo_params);
+          vk::buffer(m_device, sizeof(skybox_uniform), uniform_params);
+        // vk::buffer(m_device, sizeof(skybox_uniform), ubo_params);
 
         skybox_uniform identity = { .proj_view = glm::mat4(1.0f) };
         identity.proj_view[1][1] *= -1;
@@ -544,11 +546,13 @@ public:
                                       std::span<const uint64_t>(&offset, 1));
     }
 
-    void draw(const VkCommandBuffer& p_current) {
-        // bind(p_current);
-        // vkCmdDraw(p_current, m_skybox_vbo.size(), 1, 0, 0);
-        vkCmdDraw(p_current, m_skybox_vbo_size, 1, 0, 0);
-        // vkCmdDrawIndexed(p_current, 36, 1, 0, 0, 0);
+    void draw(vk::command_buffer& p_command) {
+        p_command.draw({
+          .vertex_count = static_cast<uint32_t>(m_skybox_vbo_size),
+          .instance_count = 1,
+          .first_vertex = 0,
+          .first_instance = 0,
+        });
     }
 
     //! @brief Retreving the sample image of the environment map.
@@ -576,9 +580,9 @@ private:
     vk::sample_image m_skybox_image;
 
     vk::shader_resource m_skybox_shaders{};
-    vk::uniform_buffer m_skybox_ubo{};
+    vk::buffer m_skybox_ubo{};
     vk::descriptor_resource m_skybox_descriptors{};
     std::optional<vk::pipeline> m_skybox_pipeline{};
-    vk::vertex_buffer m_skybox_vbo;
+    vk::buffer m_skybox_vbo;
     uint64_t m_skybox_vbo_size = 0;
 };

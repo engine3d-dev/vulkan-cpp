@@ -759,6 +759,21 @@ export namespace vk {
             bool clipped = true;
         };
 
+        struct draw_params {
+            uint32_t vertex_count;
+            uint32_t instance_count;
+            uint32_t first_vertex;
+            uint32_t first_instance;
+        };
+
+        struct draw_indexed_params {
+            uint32_t index_count;
+            uint32_t instance_count;
+            uint32_t first_index;
+            uint32_t vertex_offset;
+            uint32_t first_instance;
+        };
+
         /**
          * @brief settings for specifying command buffers to construct
          *
@@ -1632,6 +1647,18 @@ export namespace vk {
                 uint32_t src_queue_family_index = VK_QUEUE_FAMILY_IGNORED;
                 uint32_t dst_queue_family_index = VK_QUEUE_FAMILY_IGNORED;
             };
+        };
+
+        enum class submit_flags : uint32_t {
+            none = 0x000,
+            protected_bit = VK_SUBMIT_PROTECTED_BIT,
+        };
+
+        struct semaphore_submit_info {
+            VkSemaphore semaphore;
+            uint64_t value;
+            v2::pipeline_stage_flags stage_mask;
+            uint32_t device_index;
         };
 
         //! @brief Equivalent to VkPipelineBindPoint

@@ -22,12 +22,8 @@
 #include <expected>
 #include <ranges>
 
-#ifndef STB_IMAGE_IMPLEMENTATION
-#define STB_IMAGE_IMPLEMENTATION
-#include <stb_image.h>
-#endif
-
 import vk;
+import stb_image;
 
 static VKAPI_ATTR VkBool32 VKAPI_CALL
 debug_callback(
@@ -66,67 +62,6 @@ struct global_uniform {
     glm::mat4 model;
     glm::mat4 view;
     glm::mat4 proj;
-};
-
-/**
- * @brief STBI-specific implementation of the vk::image interface
- */
-class stb_image : public vk::image {
-public:
-    stb_image() = delete;
-
-    stb_image(std::string_view p_path) { image_load(p_path); }
-
-    ~stb_image() = default;
-
-protected:
-    bool image_load(std::string_view p_path) override {
-        int w = 0;
-        int h = 0;
-        int channels = 0;
-
-        stbi_uc* image_pixel_data =
-          stbi_load(p_path.data(), &w, &h, &channels, STBI_rgb_alpha);
-
-        if (!image_pixel_data) {
-            return false;
-        }
-
-        const VkFormat texture_format =
-          static_cast<VkFormat>(vk::format::r8g8b8a8_unorm);
-        int bytes_per_pixel = vk::bytes_per_texture_format(texture_format);
-
-        m_extent = {
-            .width = static_cast<uint32_t>(w),
-            .height = static_cast<uint32_t>(h),
-        };
-
-        // Retrieving total size of bytes of the dimensions of the image and
-        // accounting for pixels of the image
-        uint32_t size_bytes =
-          m_extent.width * m_extent.height * bytes_per_pixel;
-
-        // Retrieving total image size to the count of the image layers
-        // uint32_t size = size_bytes * p_params.layer_count;
-
-        m_bytes.reserve(size_bytes);
-        std::span<uint8_t> bytes_view =
-          std::span<uint8_t>(image_pixel_data, size_bytes);
-
-        m_bytes.assign(bytes_view.begin(), bytes_view.end());
-
-        stbi_image_free(image_pixel_data);
-
-        return true;
-    }
-
-    std::span<const uint8_t> image_read() const override { return m_bytes; }
-
-    vk::image_extent image_extent() const override { return m_extent; }
-
-private:
-    vk::image_extent m_extent{};
-    std::vector<uint8_t> m_bytes{};
 };
 
 int
@@ -510,17 +445,22 @@ main() {
         .usage = vk::buffer_usage::transfer_dst_bit |
                  vk::buffer_usage::vertex_buffer_bit,
     };
-    vk::vertex_buffer test_vbo(logical_device, vertices, vertex_params);
+    vk::buffer test_vbo(logical_device,
+                        vertices.size() * sizeof(vk::vertex_input),
+                        vertex_params);
 
     // Creating index buffers
     std::array<uint32_t, 12> indices = { 0, 1, 2, 2, 3, 0, 4, 5, 6, 6, 7, 4 };
+    std::span<const uint32_t> span_indices = indices;
     vk::buffer_parameters index_params = {
         .memory_mask = physical_device.memory_properties(
           vk::memory_property::host_visible_bit |
           vk::memory_property::host_cached_bit),
         .usage = vk::buffer_usage::index_buffer_bit,
     };
-    vk::index_buffer test_ibo(logical_device, indices, index_params);
+    vk::buffer test_ibo(
+      logical_device, span_indices.size_bytes(), index_params);
+    test_ibo.transfer(span_indices);
 
     vk::buffer_parameters uniform_params = {
         .memory_mask = physical_device.memory_properties(
@@ -529,8 +469,8 @@ main() {
         .usage = vk::buffer_usage::uniform_buffer_bit,
     };
 
-    vk::uniform_buffer test_ubo = vk::uniform_buffer(
-      logical_device, sizeof(global_uniform), uniform_params);
+    vk::buffer test_ubo =
+      vk::buffer(logical_device, sizeof(global_uniform), uniform_params);
 
     std::array<vk::write_buffer, 1> uniforms0 = {
         vk::write_buffer{
@@ -637,7 +577,6 @@ main() {
         // before making any of the draw calls Something to note: You cannot
         // update descriptor sets in the process of a current-recording command
         // buffers or else that becomes undefined behavior
-        // set0_resource.bind(current, main_graphics_pipeline.layout());
         std::array<const VkDescriptorSet, 1> descriptors = {
             set0_resource,
         };
@@ -646,9 +585,13 @@ main() {
                                  descriptors);
 
         // Drawing-call to render actual triangle to the screen
-        // vkCmdDraw(current, 3, 1, 0, 0);
-        vkCmdDrawIndexed(
-          current, static_cast<uint32_t>(indices.size()), 1, 0, 0, 0);
+        current.draw_indexed({
+          .index_count = static_cast<uint32_t>(indices.size()),
+          .instance_count = 1,
+          .first_index = 0,
+          .vertex_offset = 0,
+          .first_instance = 0,
+        });
 
         main_renderpass.end(current);
         current.end();
